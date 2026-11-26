@@ -32,12 +32,25 @@ export class CalendarEvent {
 
 export const CalendarEventSchema = SchemaFactory.createForClass(CalendarEvent);
 
+const transformId = (doc: any, ret: any) => {
+  delete ret.__v;
+  if (ret._id) {
+    ret._id = ret._id.toString();
+  }
+  if (!ret._id && doc?._id) {
+    ret._id = doc._id.toString();
+  }
+  return ret;
+};
+
 CalendarEventSchema.set('toJSON', {
   virtuals: true,
   versionKey: false,
-  transform: (doc, ret: any) => {
-    delete ret.__v;
-    if (ret._id) ret._id = ret._id.toString();
-    return ret;
-  }
+  transform: transformId,
+});
+
+CalendarEventSchema.set('toObject', {
+  virtuals: true,
+  versionKey: false,
+  transform: transformId,
 });

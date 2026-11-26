@@ -15,27 +15,17 @@ interface IStudentStatus {
   isStudent: boolean;
 }
 
-function normalizeId(raw: any): string {
+const normalizeId = (raw: any): string => {
   if (!raw) return '';
   if (typeof raw === 'string') return raw;
   if (typeof raw === 'object' && raw !== null) {
     if (typeof raw.$oid === 'string') return raw.$oid;
-    if (raw.buffer && raw.buffer.data && Array.isArray(raw.buffer.data)) {
-      return raw.buffer.data.map((b: number) => b.toString(16).padStart(2, '0')).join('');
-    }
-    if (raw.data && Array.isArray(raw.data) && raw.type === 'Buffer') {
-      return raw.data.map((b: number) => b.toString(16).padStart(2, '0')).join('');
-    }
-    if (typeof raw.toHexString === 'function') {
-      return raw.toHexString();
-    }
-    if (typeof raw.toString === 'function') {
-      const str = raw.toString();
-      if (str !== '[object Object]') return str;
-    }
+    if (typeof raw.toHexString === 'function') return raw.toHexString();
+    const str = String(raw);
+    if (/^[0-9a-fA-F]{24}$/.test(str)) return str;
   }
   return '';
-}
+};
 
 function getMessageKey(message: IMessage, index: number): string {
   const normalized = normalizeId(message._id);

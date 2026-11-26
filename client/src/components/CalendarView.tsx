@@ -126,17 +126,24 @@ const CalendarView: React.FC<CalendarViewProps> = ({
   };
 
   const handleDeleteEvent = async () => {
-    if (!selectedEvent?._id) return;
+    console.log('selectedEvent raw:', selectedEvent);
+    if (!selectedEvent?._id) {
+      toast.error('ID события не найден');
+      return;
+    }
+    
+    const id = typeof selectedEvent._id === 'object' && selectedEvent._id
+      ? (selectedEvent._id as any).toString()
+      : selectedEvent._id;
+    
     try {
-      const id = typeof selectedEvent._id === 'object' && selectedEvent._id
-        ? (selectedEvent._id as any).toString()
-        : selectedEvent._id;
       await instance.delete(`/calendar/${id}`);
       toast.success('Событие удалено');
       setShowEventModal(false);
+      setSelectedEvent(null);
       onEventDeleted?.();
     } catch (error) {
-      toast.error('Ошибка удаления');
+      console.error('Delete event failed:', error);
     }
   };
 

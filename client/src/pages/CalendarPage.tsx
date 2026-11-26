@@ -10,7 +10,7 @@ const CalendarPage: React.FC = () => {
   const [events, setEvents] = useState<ICalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const normalizeId = (raw: any): string => {
+  /*const normalizeId = (raw: any): string => {
     if (!raw) return '';
     if (typeof raw === 'string') return raw;
     if (typeof raw === 'object' && raw !== null) {
@@ -28,7 +28,7 @@ const CalendarPage: React.FC = () => {
       }
     }
     return '';
-  };
+  };*/
 
   const fetchEvents = async () => {
     try {
@@ -37,18 +37,17 @@ const CalendarPage: React.FC = () => {
       const { data } = await instance.get<any[]>(endpoint);
 
       const mapped = data.map(rawEvent => {
-        const event = rawEvent._doc || rawEvent;
-        const startDate = new Date(event.date);
+        const startDate = new Date(rawEvent.date);
         return {
-          _id: normalizeId(event._id),
-          title: event.title,
-          teacher_email: event.teacher_email,
-          student_email: event.student_email,
-          teacher_username: event.teacher_username,
-          student_username: event.student_username,
-          date: event.date,
-          time: event.time,
-          cost: event.cost,
+          _id: String(rawEvent._id || ''),
+          title: rawEvent.title,
+          teacher_email: rawEvent.teacher_email,
+          student_email: rawEvent.student_email,
+          teacher_username: rawEvent.teacher_username,
+          student_username: rawEvent.student_username,
+          date: rawEvent.date,
+          time: rawEvent.time,
+          cost: rawEvent.cost,
           start: startDate,
           end: new Date(startDate.getTime() + 60 * 60 * 1000),
         };

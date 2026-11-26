@@ -51,16 +51,37 @@ export class CalendarService {
     return created;
   }
 
-  async findAllByTeacher(teacherEmail: string): Promise<CalendarEvent[]> {
-    return this.calendarEventModel.find({ teacher_email: teacherEmail }).exec();
+  async findAllByTeacher(teacherEmail: string): Promise<any[]> {
+    const events = await this.calendarEventModel
+      .find({ teacher_email: teacherEmail })
+      .lean()
+      .exec();
+    return events.map(e => ({
+      ...e,
+      _id: (e._id as any)?.toString?.() || String(e._id || ''),
+    }));
   }
 
-  async findAllByStudent(studentEmail: string): Promise<CalendarEvent[]> {
-    return this.calendarEventModel.find({ student_email: studentEmail }).exec();
+  async findAllByStudent(studentEmail: string): Promise<any[]> {
+    const events = await this.calendarEventModel
+      .find({ student_email: studentEmail })
+      .lean()
+      .exec();
+    return events.map(e => ({
+      ...e,
+      _id: (e._id as any)?.toString?.() || String(e._id || ''),
+    }));
   }
 
-  async findByTeacherAndStudent(teacherEmail: string, studentEmail: string): Promise<CalendarEvent[]> {
-    return this.calendarEventModel.find({ teacher_email: teacherEmail, student_email: studentEmail }).exec();
+  async findByTeacherAndStudent(teacherEmail: string, studentEmail: string): Promise<any[]> {
+    const events = await this.calendarEventModel
+      .find({ teacher_email: teacherEmail, student_email: studentEmail })
+      .lean()
+      .exec();
+    return events.map(e => ({
+      ...e,
+      _id: (e._id as any)?.toString?.() || String(e._id || ''),
+    }));
   }
 
   async delete(eventId: string, currentUserEmail: string): Promise<{ success: boolean }> {
