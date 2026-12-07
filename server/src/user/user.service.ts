@@ -9,10 +9,19 @@ import { UpdateUserDto } from './dto/updateUser.dto';
 export class UserService {
   constructor(
     @InjectModel(User.name) private userModel: mongoose.Model<User>,
-    @InjectModel(RefreshToken.name) private refreshTokenModel: mongoose.Model<RefreshToken>,
+    @InjectModel(RefreshToken.name)
+    private refreshTokenModel: mongoose.Model<RefreshToken>,
   ) {}
 
-  async findAll(page = 1, limit = 20): Promise<{ data: User[]; total: number; page: number; totalPages: number }> {
+  async findAll(
+    page = 1,
+    limit = 20,
+  ): Promise<{
+    data: User[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
       this.userModel.find().skip(skip).limit(limit).lean(),

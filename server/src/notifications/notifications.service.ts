@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Notification, NotificationDocument, NotificationType } from './schemas/notification.schema';
+import {
+  Notification,
+  NotificationDocument,
+  NotificationType,
+} from './schemas/notification.schema';
 
 @Injectable()
 export class NotificationsService {
@@ -25,7 +29,10 @@ export class NotificationsService {
     return this.notificationModel.countDocuments({ userEmail, read: false });
   }
 
-  async getRecent(userEmail: string, limit = 10): Promise<NotificationDocument[]> {
+  async getRecent(
+    userEmail: string,
+    limit = 10,
+  ): Promise<NotificationDocument[]> {
     return this.notificationModel
       .find({ userEmail })
       .sort({ createdAt: -1 })
@@ -48,23 +55,28 @@ export class NotificationsService {
   }
 
   async getAllEmails(): Promise<string[]> {
-    const users = await this.notificationModel.db.collection('users')
+    const users = await this.notificationModel.db
+      .collection('users')
       .find({ isBlocked: { $ne: true } }, { projection: { email: 1 } })
       .toArray();
     return users.map((u: any) => u.email);
   }
 
-  async createBulk(notifications: Array<{
-    userEmail: string;
-    type: NotificationType;
-    title: string;
-    message: string;
-    data?: Record<string, any>;
-  }>): Promise<{ insertedCount: number }> {
+  async createBulk(
+    notifications: Array<{
+      userEmail: string;
+      type: NotificationType;
+      title: string;
+      message: string;
+      data?: Record<string, any>;
+    }>,
+  ): Promise<{ insertedCount: number }> {
     if (notifications.length === 0) {
       return { insertedCount: 0 };
     }
-    const result = await this.notificationModel.insertMany(notifications, { ordered: false });
+    const result = await this.notificationModel.insertMany(notifications, {
+      ordered: false,
+    });
     return { insertedCount: result.length };
   }
 }

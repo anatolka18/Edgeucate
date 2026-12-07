@@ -5,7 +5,10 @@ import { FeedbackController } from './feedback.controller';
 import { UserModule } from '../user/user.module';
 import { AdvertisementModule } from '../advertisement/advertisement.module';
 import { User, UserSchema } from '../user/schemas/user.schema';
-import { Advertisement, AdvertisementSchema } from '../advertisement/schemas/advertisement.schema';
+import {
+  Advertisement,
+  AdvertisementSchema,
+} from '../advertisement/schemas/advertisement.schema';
 import { PrometheusModule } from '../prometheus/prometheus.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -13,7 +16,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   imports: [
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
-      { name: Advertisement.name, schema: AdvertisementSchema }
+      { name: Advertisement.name, schema: AdvertisementSchema },
     ]),
     forwardRef(() => UserModule),
     forwardRef(() => AdvertisementModule),

@@ -14,7 +14,9 @@ import { NotificationsService } from './notifications.service';
 import { NotificationType } from './schemas/notification.schema';
 
 @WebSocketGateway({ namespace: 'notifications' })
-export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class NotificationsGateway
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   @WebSocketServer()
   server: Server;
 
@@ -55,15 +57,22 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
       }
       this.userSockets.get(userEmail).add(client.id);
 
-      const unreadCount = await this.notificationsService.getUnreadCount(userEmail);
+      const unreadCount =
+        await this.notificationsService.getUnreadCount(userEmail);
       client.emit('unread_count', { count: unreadCount });
 
-      const recentNotifications = await this.notificationsService.getRecent(userEmail, 5);
+      const recentNotifications = await this.notificationsService.getRecent(
+        userEmail,
+        5,
+      );
       client.emit('notifications_list', recentNotifications);
 
-      this.logger.log(`[CONNECT] User ${userEmail} connected, socketId: ${client.id}, unread: ${unreadCount}, recent: ${recentNotifications.length}`);
+      this.logger.log(
+        `[CONNECT] User ${userEmail} connected, socketId: ${client.id}, unread: ${unreadCount}, recent: ${recentNotifications.length}`,
+      );
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       this.logger.warn(`[CONNECT] Rejected: ${errorMessage}`);
       client.disconnect();
     }
@@ -94,9 +103,14 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     }
 
     const limit = data?.limit || 10;
-    const notifications = await this.notificationsService.getRecent(userEmail, limit);
+    const notifications = await this.notificationsService.getRecent(
+      userEmail,
+      limit,
+    );
 
-    this.logger.debug(`[GET_NOTIFICATIONS] found ${notifications.length} for ${userEmail}`);
+    this.logger.debug(
+      `[GET_NOTIFICATIONS] found ${notifications.length} for ${userEmail}`,
+    );
     client.emit('notifications_list', notifications);
   }
 
@@ -110,8 +124,11 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
 
     await this.notificationsService.markAsRead(data.notificationId, userEmail);
 
-    const unreadCount = await this.notificationsService.getUnreadCount(userEmail);
-    this.emitToAllUserSockets(userEmail, 'unread_count', { count: unreadCount });
+    const unreadCount =
+      await this.notificationsService.getUnreadCount(userEmail);
+    this.emitToAllUserSockets(userEmail, 'unread_count', {
+      count: unreadCount,
+    });
     client.emit('marked_read');
   }
 
@@ -125,12 +142,15 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     client.emit('marked_all_read');
   }
 
-  async sendToUser(userEmail: string, notification: {
-    type: NotificationType;
-    title: string;
-    message: string;
-    data?: Record<string, any>;
-  }) {
+  async sendToUser(
+    userEmail: string,
+    notification: {
+      type: NotificationType;
+      title: string;
+      message: string;
+      data?: Record<string, any>;
+    },
+  ) {
     const userSocketIds = this.userSockets.get(userEmail);
 
     if (!userSocketIds || userSocketIds.size === 0) {
@@ -141,8 +161,11 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
       this.server.to(socketId).emit('new_notification', notification);
     }
 
-    const unreadCount = await this.notificationsService.getUnreadCount(userEmail);
-    this.emitToAllUserSockets(userEmail, 'unread_count', { count: unreadCount });
+    const unreadCount =
+      await this.notificationsService.getUnreadCount(userEmail);
+    this.emitToAllUserSockets(userEmail, 'unread_count', {
+      count: unreadCount,
+    });
   }
 
   async broadcastToAll(notification: {

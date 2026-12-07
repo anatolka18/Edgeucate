@@ -1,8 +1,18 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Delete, Request, ForbiddenException } from '@nestjs/common';
-import { 
-  ApiTags, 
-  ApiOperation, 
-  ApiResponse, 
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  UseGuards,
+  Delete,
+  Request,
+  ForbiddenException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
   ApiParam,
   ApiBody,
@@ -21,13 +31,14 @@ export class FeedbackController {
   @Post('create')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Создать отзыв',
-    description: 'Создаёт новый отзыв студента о преподавателе. Перед созданием рекомендуется проверить через /can-leave что студент имеет право оставить отзыв. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Создаёт новый отзыв студента о преподавателе. Перед созданием рекомендуется проверить через /can-leave что студент имеет право оставить отзыв. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({ type: CreateFeedbackDto })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Отзыв успешно создан',
     schema: {
       example: {
@@ -42,8 +53,8 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидные данные (валидация)',
     schema: {
       example: {
@@ -53,8 +64,8 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
     schema: {
       example: {
@@ -63,12 +74,12 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  @ApiResponse({ 
-    status: 409, 
+  @ApiResponse({
+    status: 409,
     description: 'Студент уже оставлял отзыв по этому объявлению',
     schema: {
       example: {
@@ -83,18 +94,19 @@ export class FeedbackController {
   }
 
   @Get('user/:email')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить все отзывы пользователя',
-    description: 'Возвращает список всех отзывов, оставленных о пользователе (по его email). Публичный endpoint — доступен без аутентификации.',
+    description:
+      'Возвращает список всех отзывов, оставленных о пользователе (по его email). Публичный endpoint — доступен без аутентификации.',
   })
-  @ApiParam({ 
-    name: 'email', 
+  @ApiParam({
+    name: 'email',
     description: 'Email пользователя, чьи отзывы нужно получить',
     example: 'teacher@example.com',
     type: String,
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Список отзывов пользователя',
     schema: {
       example: [
@@ -115,15 +127,15 @@ export class FeedbackController {
       ],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Отзывов нет',
     schema: {
       example: [],
     },
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Пользователь не найден',
   })
   async getUserFeedbacks(@Param('email') email: string) {
@@ -133,9 +145,10 @@ export class FeedbackController {
   @Post('can-leave')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Проверить может ли студент оставить отзыв',
-    description: 'Проверяет имеет ли студент право оставить отзыв о преподавателе (например, были ли занятия между ними). Используется фронтендом для показа/скрытия формы отзыва. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Проверяет имеет ли студент право оставить отзыв о преподавателе (например, были ли занятия между ними). Используется фронтендом для показа/скрытия формы отзыва. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({
     schema: {
@@ -162,8 +175,8 @@ export class FeedbackController {
       required: ['teacherEmail', 'studentEmail', 'advertisementId'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Студент может оставить отзыв',
     schema: {
       example: {
@@ -172,8 +185,8 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Студент НЕ может оставить отзыв',
     schema: {
       example: {
@@ -182,12 +195,12 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   async canStudentLeaveFeedback(
@@ -195,36 +208,41 @@ export class FeedbackController {
     @Body('studentEmail') studentEmail: string,
     @Body('advertisementId') advertisementId: string,
   ) {
-    return this.feedbackService.canStudentLeaveFeedback(teacherEmail, studentEmail, advertisementId);
+    return this.feedbackService.canStudentLeaveFeedback(
+      teacherEmail,
+      studentEmail,
+      advertisementId,
+    );
   }
 
   @Delete('delete/:teacherEmail/:advertisementId/:username')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Удалить отзыв',
-    description: 'Удаляет отзыв. Удаление может выполнить только: 1) автор отзыва (по совпадению username) или 2) администратор (роль ADMIN). Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Удаляет отзыв. Удаление может выполнить только: 1) автор отзыва (по совпадению username) или 2) администратор (роль ADMIN). Требует JWT аутентификации и CSRF токена.',
   })
-  @ApiParam({ 
-    name: 'teacherEmail', 
+  @ApiParam({
+    name: 'teacherEmail',
     description: 'Email преподавателя (чьи отзывы)',
     example: 'teacher@example.com',
     type: String,
   })
-  @ApiParam({ 
-    name: 'advertisementId', 
+  @ApiParam({
+    name: 'advertisementId',
     description: 'ID объявления',
     example: '64f1a2b3c4d5e6f7g8h9i0j1',
     type: String,
   })
-  @ApiParam({ 
-    name: 'username', 
+  @ApiParam({
+    name: 'username',
     description: 'Username автора отзыва',
     example: 'Мария Петрова',
     type: String,
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Отзыв успешно удалён',
     schema: {
       example: {
@@ -233,12 +251,12 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Нет прав на удаление (не автор и не администратор)',
     schema: {
       example: {
@@ -248,8 +266,8 @@ export class FeedbackController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Отзыв не найден',
   })
   async deleteFeedback(
@@ -259,11 +277,15 @@ export class FeedbackController {
     @Param('username') username: string,
   ) {
     const currentUser = req.user;
-    
+
     if (currentUser.role !== Role.ADMIN && currentUser.username !== username) {
       throw new ForbiddenException('Вы не можете удалить этот отзыв');
     }
 
-    return this.feedbackService.deleteFeedback(teacherEmail, username, advertisementId);
+    return this.feedbackService.deleteFeedback(
+      teacherEmail,
+      username,
+      advertisementId,
+    );
   }
 }

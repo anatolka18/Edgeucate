@@ -1,4 +1,13 @@
-import { IsEmail, IsString, IsNumber, IsDateString, Matches, IsNotEmpty, MaxLength, Min } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  IsNumber,
+  IsDateString,
+  Matches,
+  IsNotEmpty,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateCalendarEventDto {
@@ -56,7 +65,9 @@ export class CreateCalendarEventDto {
   })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(100, { message: 'Название события не должно превышать 100 символов' })
+  @MaxLength(100, {
+    message: 'Название события не должно превышать 100 символов',
+  })
   title: string;
 
   @ApiProperty({
@@ -74,7 +85,9 @@ export class CreateCalendarEventDto {
     pattern: '^([01]\\d|2[0-3]):([0-5]\\d)$',
     required: true,
   })
-  @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, { message: 'Время должно быть в формате HH:mm' })
+  @Matches(/^([01]\d|2[0-3]):([0-5]\d)$/, {
+    message: 'Время должно быть в формате HH:mm',
+  })
   time: string;
 
   @ApiProperty({

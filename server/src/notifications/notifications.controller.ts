@@ -1,5 +1,11 @@
-import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiBody } from '@nestjs/swagger';
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiBody,
+} from '@nestjs/swagger';
 import { NotificationsService } from './notifications.service';
 import { NotificationsGateway } from './notifications.gateway';
 import { BroadcastNotificationDto } from './dto/broadcast-notification.dto';
@@ -23,7 +29,8 @@ export class NotificationsController {
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
     summary: 'Массовая рассылка уведомления всем пользователям (только admin)',
-    description: 'Отправляет системное уведомление всем активным пользователям. Офлайн-пользователи увидят при следующем входе.',
+    description:
+      'Отправляет системное уведомление всем активным пользователям. Офлайн-пользователи увидят при следующем входе.',
   })
   @ApiBody({ type: BroadcastNotificationDto })
   @ApiResponse({ status: 201, description: 'Рассылка выполнена' })
@@ -32,7 +39,7 @@ export class NotificationsController {
   async broadcast(@Body() dto: BroadcastNotificationDto) {
     const emails = await this.notificationsService.getAllEmails();
 
-    const notifications = emails.map(email => ({
+    const notifications = emails.map((email) => ({
       userEmail: email,
       type: NotificationType.SYSTEM_ANNOUNCEMENT,
       title: dto.title,

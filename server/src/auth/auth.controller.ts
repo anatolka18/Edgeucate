@@ -1,8 +1,19 @@
-import { Controller, Get, Post, Body, Request, UseGuards, Res, Req, UnauthorizedException, BadRequestException } from '@nestjs/common';
-import { 
-  ApiTags, 
-  ApiOperation, 
-  ApiResponse, 
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Request,
+  UseGuards,
+  Res,
+  Req,
+  UnauthorizedException,
+  BadRequestException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
   ApiBody,
   ApiCookieAuth,
@@ -38,14 +49,16 @@ export class AuthController {
   @Post('/signup')
   @Throttle({ default: { ttl: 60000, limit: 3 } })
   @UseGuards(CsrfGuard)
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Регистрация нового пользователя',
-    description: 'Создаёт нового пользователя и отправляет письмо для подтверждения email. Rate limit: 3 запроса в минуту. Требует CSRF токен.',
+    description:
+      'Создаёт нового пользователя и отправляет письмо для подтверждения email. Rate limit: 3 запроса в минуту. Требует CSRF токен.',
   })
   @ApiBody({ type: SignUpDto })
-  @ApiResponse({ 
-    status: 201, 
-    description: 'Пользователь успешно зарегистрирован. Refresh token установлен в httpOnly cookie.',
+  @ApiResponse({
+    status: 201,
+    description:
+      'Пользователь успешно зарегистрирован. Refresh token установлен в httpOnly cookie.',
     schema: {
       example: {
         username: 'Иван Иванов',
@@ -54,8 +67,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидные данные (валидация)',
     schema: {
       example: {
@@ -65,19 +78,22 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  @ApiResponse({ 
-    status: 409, 
+  @ApiResponse({
+    status: 409,
     description: 'Email уже зарегистрирован',
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (3 в минуту)',
   })
-  async signUp(@Body() signUpDto: SignUpDto, @Res({ passthrough: true }) response: Response) {
+  async signUp(
+    @Body() signUpDto: SignUpDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     const result = await this.authService.signUp(signUpDto);
     response.cookie('refreshToken', result.refreshToken, {
       httpOnly: true,
@@ -95,13 +111,14 @@ export class AuthController {
   @Post('/login')
   @Throttle({ default: { ttl: 60000, limit: 5 } })
   @UseGuards(CsrfGuard)
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Вход в систему',
-    description: 'Аутентифицирует пользователя и возвращает access token. Refresh token устанавливается в httpOnly cookie. Rate limit: 5 запросов в минуту. Требует CSRF токен.',
+    description:
+      'Аутентифицирует пользователя и возвращает access token. Refresh token устанавливается в httpOnly cookie. Rate limit: 5 запросов в минуту. Требует CSRF токен.',
   })
   @ApiBody({ type: LoginDto })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Успешный вход',
     schema: {
       example: {
@@ -115,8 +132,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Неверный email или пароль',
     schema: {
       example: {
@@ -126,15 +143,18 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (5 в минуту)',
   })
-  async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) response: Response) {
+  async login(
+    @Body() loginDto: LoginDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     const result = await this.authService.login(loginDto);
     if (result.refreshToken) {
       response.cookie('refreshToken', result.refreshToken, {
@@ -142,7 +162,7 @@ export class AuthController {
         secure: this.isCookieSecure,
         sameSite: this.cookieSameSite,
         maxAge: APP_CONFIG.TOKEN.REFRESH_COOKIE_MAX_AGE_MS,
-      }); 
+      });
       delete result.refreshToken;
     }
     return result;
@@ -152,12 +172,13 @@ export class AuthController {
   @Throttle({ default: { ttl: 60000, limit: 10 } })
   @UseGuards(CsrfGuard)
   @ApiCookieAuth()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Обновить access token',
-    description: 'Использует refresh token из httpOnly cookie для получения нового access token. Rate limit: 10 запросов в минуту. Требует CSRF токен.',
+    description:
+      'Использует refresh token из httpOnly cookie для получения нового access token. Rate limit: 10 запросов в минуту. Требует CSRF токен.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Новый access token',
     schema: {
       example: {
@@ -165,8 +186,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Refresh token отсутствует или невалиден',
     schema: {
       example: {
@@ -176,15 +197,18 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (10 в минуту)',
   })
-  async refresh(@Req() request: ExpressRequest, @Res({ passthrough: true }) response: Response) {
+  async refresh(
+    @Req() request: ExpressRequest,
+    @Res({ passthrough: true }) _response: Response,
+  ) {
     const refreshToken = request.cookies?.refreshToken;
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token not found');
@@ -196,12 +220,13 @@ export class AuthController {
   @Post('/logout')
   @UseGuards(CsrfGuard)
   @ApiCookieAuth()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Выход из системы',
-    description: 'Инвалидирует refresh token и очищает cookie. Требует CSRF токен.',
+    description:
+      'Инвалидирует refresh token и очищает cookie. Требует CSRF токен.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Успешный выход',
     schema: {
       example: {
@@ -209,11 +234,14 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  async logout(@Req() request: ExpressRequest, @Res({ passthrough: true }) response: Response) {
+  async logout(
+    @Req() request: ExpressRequest,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     const refreshToken = request.cookies?.refreshToken;
     if (refreshToken) {
       await this.authService.logout(refreshToken);
@@ -229,12 +257,13 @@ export class AuthController {
   @Get('/profile')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить профиль текущего пользователя',
-    description: 'Возвращает данные профиля из JWT токена. Требует аутентификации.',
+    description:
+      'Возвращает данные профиля из JWT токена. Требует аутентификации.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Данные профиля',
     schema: {
       example: {
@@ -248,8 +277,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован (нет или невалидный JWT токен)',
     schema: {
       example: {
@@ -264,9 +293,10 @@ export class AuthController {
 
   @Post('/verify-email')
   @Throttle({ default: { ttl: 60000, limit: 5 } })
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Подтвердить email',
-    description: 'Подтверждает email пользователя по токену из письма. Rate limit: 5 запросов в минуту.',
+    description:
+      'Подтверждает email пользователя по токену из письма. Rate limit: 5 запросов в минуту.',
   })
   @ApiBody({
     schema: {
@@ -281,8 +311,8 @@ export class AuthController {
       required: ['token'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Email успешно подтверждён',
     schema: {
       example: {
@@ -290,8 +320,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Токен отсутствует или невалиден',
     schema: {
       example: {
@@ -301,8 +331,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (5 в минуту)',
   })
   async verifyEmail(@Body('token') token: string) {
@@ -314,9 +344,10 @@ export class AuthController {
 
   @Post('forgot-password')
   @Throttle({ default: { ttl: 60000, limit: 3 } })
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Запросить сброс пароля',
-    description: 'Отправляет письмо с токеном сброса пароля на указанный email. Возвращает одинаковый ответ независимо от существования пользователя (защита от перечисления). Rate limit: 3 запроса в минуту.',
+    description:
+      'Отправляет письмо с токеном сброса пароля на указанный email. Возвращает одинаковый ответ независимо от существования пользователя (защита от перечисления). Rate limit: 3 запроса в минуту.',
   })
   @ApiBody({
     schema: {
@@ -332,8 +363,8 @@ export class AuthController {
       required: ['email'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Письмо отправлено (если пользователь существует)',
     schema: {
       example: {
@@ -341,8 +372,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Некорректный формат email',
     schema: {
       example: {
@@ -352,30 +383,31 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (3 в минуту)',
   })
   async forgotPassword(@Body('email') email: string) {
     if (!email || !email.includes('@')) {
       throw new BadRequestException('Некорректный email');
     }
-    
+
     await this.authService.forgotPassword(email.toLowerCase().trim());
-    
+
     return { message: 'Если email существует, письмо отправлено' };
   }
 
   @Post('/change-password')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Изменить пароль',
-    description: 'Изменяет пароль текущего пользователя. Требует знания текущего пароля. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Изменяет пароль текущего пользователя. Требует знания текущего пароля. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({ type: ChangePasswordDto })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Пароль успешно изменён',
     schema: {
       example: {
@@ -384,39 +416,45 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидный новый пароль',
     schema: {
       example: {
         statusCode: 400,
-        message: 'Пароль должен содержать минимум 8 символов, заглавные буквы, цифры и специальные символы',
+        message:
+          'Пароль должен содержать минимум 8 символов, заглавные буквы, цифры и специальные символы',
         error: 'Bad Request',
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован или неверный текущий пароль',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   async changePassword(@Request() req, @Body() dto: ChangePasswordDto) {
-    await this.authService.changePassword(req.user._id, dto.oldPassword, dto.newPassword);
+    await this.authService.changePassword(
+      req.user._id,
+      dto.oldPassword,
+      dto.newPassword,
+    );
     return { success: true, message: 'Пароль успешно изменён' };
   }
 
   @Post('/reset-password')
   @Throttle({ default: { ttl: 60000, limit: 5 } })
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Сбросить пароль по токену',
-    description: 'Устанавливает новый пароль используя токен из письма. Токен одноразовый и действует ограниченное время. Rate limit: 5 запросов в минуту.',
+    description:
+      'Устанавливает новый пароль используя токен из письма. Токен одноразовый и действует ограниченное время. Rate limit: 5 запросов в минуту.',
   })
   @ApiBody({ type: ResetPasswordDto })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Пароль успешно обновлён',
     schema: {
       example: {
@@ -425,8 +463,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидный токен или пароль',
     schema: {
       example: {
@@ -436,8 +474,8 @@ export class AuthController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 429, 
+  @ApiResponse({
+    status: 429,
     description: 'Слишком много запросов (5 в минуту)',
   })
   async resetPassword(@Body() body: ResetPasswordDto) {

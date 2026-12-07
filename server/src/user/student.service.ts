@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User, Notification, NotificationType } from './schemas/user.schema';
 import * as mongoose from 'mongoose';
@@ -21,29 +25,34 @@ export class StudentService {
     }
 
     if (teacher.students && teacher.students.includes(studentEmail)) {
-      throw new BadRequestException('Этот пользователь уже добавлен в список учеников');
+      throw new BadRequestException(
+        'Этот пользователь уже добавлен в список учеников',
+      );
     }
 
     const notification: Notification = {
       type: NotificationType.AcceptFriend,
       text: `${teacher.username} добавил вас в список учеников`,
       checked: false,
-      date: new Date()
+      date: new Date(),
     };
 
     await this.userModel.updateOne(
       { email: studentEmail },
-      { $push: { notifications: notification } }
+      { $push: { notifications: notification } },
     );
 
     return this.userModel.findOneAndUpdate(
       { email: teacherEmail },
       { $push: { students: studentEmail } },
-      { new: true }
+      { new: true },
     );
   }
 
-  async removeStudent(teacherEmail: string, studentEmail: string): Promise<User> {
+  async removeStudent(
+    teacherEmail: string,
+    studentEmail: string,
+  ): Promise<User> {
     const teacher = await this.userModel.findOne({ email: teacherEmail });
     if (!teacher) {
       throw new NotFoundException('Преподаватель не найден');
@@ -52,11 +61,14 @@ export class StudentService {
     return this.userModel.findOneAndUpdate(
       { email: teacherEmail },
       { $pull: { students: studentEmail } },
-      { new: true }
+      { new: true },
     );
   }
 
-  async checkIfStudent(teacherEmail: string, studentEmail: string): Promise<boolean> {
+  async checkIfStudent(
+    teacherEmail: string,
+    studentEmail: string,
+  ): Promise<boolean> {
     const teacher = await this.userModel.findOne({ email: teacherEmail });
     if (!teacher || !teacher.students) {
       return false;

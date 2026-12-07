@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
 import * as mongoose from 'mongoose';
 import { User, Feedback } from '../user/schemas/user.schema';
@@ -21,14 +25,19 @@ export class FeedbackService {
     private notificationsService: NotificationsService,
   ) {}
 
-  async createFeedback(createFeedbackDto: CreateFeedbackDto): Promise<Feedback> {
-    const { advertisementId, studentEmail, teacherEmail, text, title, stars } = createFeedbackDto;
+  async createFeedback(
+    createFeedbackDto: CreateFeedbackDto,
+  ): Promise<Feedback> {
+    const { advertisementId, studentEmail, teacherEmail, text, title, stars } =
+      createFeedbackDto;
 
     if (stars < 1 || stars > 5) {
       throw new BadRequestException('Оценка должна быть от 1 до 5');
     }
 
-    const advertisement = await this.advertisementModel.findOne({ advertisementId });
+    const advertisement = await this.advertisementModel.findOne({
+      advertisementId,
+    });
     if (!advertisement) throw new NotFoundException('Объявление не найдено');
 
     const student = await this.userModel.findOne({ email: studentEmail });
@@ -38,14 +47,19 @@ export class FeedbackService {
     if (!teacher) throw new NotFoundException('Преподаватель не найден');
 
     if (!teacher.students || !teacher.students.includes(studentEmail)) {
-      throw new BadRequestException('Только ученики преподавателя могут оставлять отзывы');
+      throw new BadRequestException(
+        'Только ученики преподавателя могут оставлять отзывы',
+      );
     }
 
     const existingFeedback = teacher.feedback.find(
-      f => f.advertisementId === advertisementId && f.username === student.username
+      (f) =>
+        f.advertisementId === advertisementId &&
+        f.username === student.username,
     );
 
-    if (existingFeedback) throw new BadRequestException('Вы уже оставили отзыв на это объявление');
+    if (existingFeedback)
+      throw new BadRequestException('Вы уже оставили отзыв на это объявление');
 
     const newFeedback: Feedback = {
       advertisementId,
@@ -53,7 +67,7 @@ export class FeedbackService {
       text,
       title: title || advertisement.title,
       stars,
-      date: new Date()
+      date: new Date(),
     };
 
     const session = await this.connection.startSession();
@@ -63,14 +77,16 @@ export class FeedbackService {
       await this.userModel.findOneAndUpdate(
         { email: teacherEmail },
         { $push: { feedback: newFeedback } },
-        { session }
+        { session },
       );
 
-      const updatedTeacher = await this.userModel.findOne({ email: teacherEmail }).session(session);
+      const updatedTeacher = await this.userModel
+        .findOne({ email: teacherEmail })
+        .session(session);
       let totalStars = 0;
       let feedbackCount = 0;
 
-      updatedTeacher.feedback.forEach(feedback => {
+      updatedTeacher.feedback.forEach((feedback) => {
         if (feedback.advertisementId === advertisementId) {
           totalStars += feedback.stars;
           feedbackCount++;
@@ -82,7 +98,7 @@ export class FeedbackService {
       await this.advertisementModel.findOneAndUpdate(
         { advertisementId },
         { stars: averageStars },
-        { session }
+        { session },
       );
 
       await session.commitTransaction();
@@ -119,27 +135,45 @@ export class FeedbackService {
   async canStudentLeaveFeedback(
     teacherEmail: string,
     studentEmail: string,
-    advertisementId: string
+    advertisementId: string,
   ): Promise<{ canLeaveFeedback: boolean; reason?: string }> {
-    const advertisement = await this.advertisementModel.findOne({ advertisementId });
-    if (!advertisement) return { canLeaveFeedback: false, reason: 'Объявление не найдено' };
-    if (advertisement.email !== teacherEmail) return { canLeaveFeedback: false, reason: 'Объявление принадлежит другому преподавателю' };
+    const advertisement = await this.advertisementModel.findOne({
+      advertisementId,
+    });
+    if (!advertisement)
+      return { canLeaveFeedback: false, reason: 'Объявление не найдено' };
+    if (advertisement.email !== teacherEmail)
+      return {
+        canLeaveFeedback: false,
+        reason: 'Объявление принадлежит другому преподавателю',
+      };
 
     const teacher = await this.userModel.findOne({ email: teacherEmail });
-    if (!teacher) return { canLeaveFeedback: false, reason: 'Преподаватель не найден' };
+    if (!teacher)
+      return { canLeaveFeedback: false, reason: 'Преподаватель не найден' };
 
     const student = await this.userModel.findOne({ email: studentEmail });
-    if (!student) return { canLeaveFeedback: false, reason: 'Студент не найден' };
+    if (!student)
+      return { canLeaveFeedback: false, reason: 'Студент не найден' };
 
     if (!teacher.students || !teacher.students.includes(studentEmail)) {
-      return { canLeaveFeedback: false, reason: 'Только ученики преподавателя могут оставлять отзывы' };
+      return {
+        canLeaveFeedback: false,
+        reason: 'Только ученики преподавателя могут оставлять отзывы',
+      };
     }
 
     const existingFeedback = teacher.feedback.find(
-      f => f.advertisementId === advertisementId && f.username === student.username
+      (f) =>
+        f.advertisementId === advertisementId &&
+        f.username === student.username,
     );
 
-    if (existingFeedback) return { canLeaveFeedback: false, reason: 'Вы уже оставили отзыв на это объявление' };
+    if (existingFeedback)
+      return {
+        canLeaveFeedback: false,
+        reason: 'Вы уже оставили отзыв на это объявление',
+      };
 
     return { canLeaveFeedback: true };
   }
@@ -147,13 +181,15 @@ export class FeedbackService {
   async deleteFeedback(
     teacherEmail: string,
     feedbackUsername: string,
-    advertisementId: string
+    advertisementId: string,
   ): Promise<boolean> {
     const teacher = await this.userModel.findOne({ email: teacherEmail });
     if (!teacher) throw new NotFoundException('Преподаватель не найден');
 
     const feedbackIndex = teacher.feedback.findIndex(
-      f => f.advertisementId === advertisementId && f.username === feedbackUsername
+      (f) =>
+        f.advertisementId === advertisementId &&
+        f.username === feedbackUsername,
     );
 
     if (feedbackIndex === -1) throw new NotFoundException('Отзыв не найден');
@@ -165,15 +201,22 @@ export class FeedbackService {
       teacher.feedback.splice(feedbackIndex, 1);
       await teacher.save({ session });
 
-      const relevantFeedbacks = teacher.feedback.filter(f => f.advertisementId === advertisementId);
+      const relevantFeedbacks = teacher.feedback.filter(
+        (f) => f.advertisementId === advertisementId,
+      );
       let totalStars = 0;
-      relevantFeedbacks.forEach(feedback => { totalStars += feedback.stars; });
-      const averageStars = relevantFeedbacks.length > 0 ? totalStars / relevantFeedbacks.length : 0;
+      relevantFeedbacks.forEach((feedback) => {
+        totalStars += feedback.stars;
+      });
+      const averageStars =
+        relevantFeedbacks.length > 0
+          ? totalStars / relevantFeedbacks.length
+          : 0;
 
       await this.advertisementModel.findOneAndUpdate(
         { advertisementId },
         { stars: averageStars },
-        { session }
+        { session },
       );
 
       await session.commitTransaction();

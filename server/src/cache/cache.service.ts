@@ -22,8 +22,7 @@ export class CacheService implements OnModuleDestroy {
   async set(key: string, value: unknown, ttlSeconds = 60): Promise<void> {
     try {
       await this.redis.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-    } catch {
-    }
+    } catch {}
   }
 
   async invalidatePrefix(prefix: string): Promise<void> {
@@ -32,8 +31,7 @@ export class CacheService implements OnModuleDestroy {
       stream.on('data', (keys: string[]) => {
         if (keys.length) void this.redis.del(...keys);
       });
-    } catch {
-    }
+    } catch {}
   }
 
   async onModuleDestroy(): Promise<void> {

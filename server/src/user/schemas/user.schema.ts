@@ -11,15 +11,15 @@ export enum Role {
 }
 
 export enum NotificationType {
-  AcceptFriend = "AcceptFriend",
-  Message = "Message"
+  AcceptFriend = 'AcceptFriend',
+  Message = 'Message',
 }
 
 export class Notification {
-  type: NotificationType
-  text: string
-  checked: boolean
-  date: Date
+  type: NotificationType;
+  text: string;
+  checked: boolean;
+  date: Date;
 }
 
 export class Chat {
@@ -98,5 +98,5 @@ UserSchema.set('toJSON', {
     delete ret.__v;
     if (ret._id) ret._id = ret._id.toString();
     return ret;
-  }
-});;
+  },
+});

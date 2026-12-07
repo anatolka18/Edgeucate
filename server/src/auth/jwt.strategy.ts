@@ -22,7 +22,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const user = await this.userModel.findById(id);
 
     if (!user) {
-      throw new UnauthorizedException('Сначала войдите в систему, чтобы получить доступ к этой информации');
+      throw new UnauthorizedException(
+        'Сначала войдите в систему, чтобы получить доступ к этой информации',
+      );
     }
 
     if (user.isBlocked) {
@@ -30,7 +32,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     if (!user.isVerified) {
-      throw new UnauthorizedException('Подтвердите email, чтобы получить доступ');
+      throw new UnauthorizedException(
+        'Подтвердите email, чтобы получить доступ',
+      );
     }
 
     return user;

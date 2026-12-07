@@ -17,10 +17,10 @@ export class TurnService {
     }
 
     if (secret) {
-      const ttl = 7200; 
+      const ttl = 7200;
       const timestamp = Math.floor(Date.now() / 1000) + ttl;
       const username = `${timestamp}:edgeucate`;
-      
+
       const hmac = crypto.createHmac('sha1', secret);
       hmac.update(username);
       const credential = hmac.digest('base64');

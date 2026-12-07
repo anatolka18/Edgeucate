@@ -13,7 +13,8 @@ export class ResetPasswordDto {
   token: string;
 
   @ApiProperty({
-    description: 'Новый пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
+    description:
+      'Новый пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
     example: 'NewSecurePassword789!',
     minLength: 8,
     required: true,

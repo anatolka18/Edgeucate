@@ -8,13 +8,21 @@ export class EmailProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job<{ email: string; token: string; type: 'verify' | 'reset' }>): Promise<void> {
+  async process(
+    job: Job<{ email: string; token: string; type: 'verify' | 'reset' }>,
+  ): Promise<void> {
     switch (job.data.type) {
       case 'verify':
-        await this.mailService.sendVerificationEmail(job.data.email, job.data.token);
+        await this.mailService.sendVerificationEmail(
+          job.data.email,
+          job.data.token,
+        );
         break;
       case 'reset':
-        await this.mailService.sendResetPasswordEmail(job.data.email, job.data.token);
+        await this.mailService.sendResetPasswordEmail(
+          job.data.email,
+          job.data.token,
+        );
         break;
     }
   }

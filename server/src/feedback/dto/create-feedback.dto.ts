@@ -1,4 +1,12 @@
-import { IsString, IsNotEmpty, MaxLength, IsEmail, IsNumber, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  MaxLength,
+  IsEmail,
+  IsNumber,
+  Min,
+  Max,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateFeedbackDto {
@@ -39,7 +47,8 @@ export class CreateFeedbackDto {
 
   @ApiProperty({
     description: 'Текст отзыва',
-    example: 'Отличный преподаватель! Объясняет понятно, всегда готов помочь. Занимаюсь уже 3 месяца, прогресс значительный.',
+    example:
+      'Отличный преподаватель! Объясняет понятно, всегда готов помочь. Занимаюсь уже 3 месяца, прогресс значительный.',
     maxLength: 500,
     required: true,
   })

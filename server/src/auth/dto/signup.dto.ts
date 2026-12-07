@@ -1,4 +1,10 @@
-import { IsEmail, IsEnum, IsNotEmpty, IsString, MinLength, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsStrongPassword } from '../../common/validators/password.validator';
 
@@ -16,11 +22,14 @@ export class SignUpDto {
   })
   @IsNotEmpty()
   @IsString()
-  @MaxLength(50, { message: 'Имя пользователя не должно превышать 50 символов' })
+  @MaxLength(50, {
+    message: 'Имя пользователя не должно превышать 50 символов',
+  })
   readonly username: string;
 
   @ApiProperty({
-    description: 'Пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
+    description:
+      'Пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
     example: 'StrongPassword123!',
     minLength: 8,
     required: true,

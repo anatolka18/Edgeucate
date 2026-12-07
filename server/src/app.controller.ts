@@ -1,5 +1,10 @@
 import { Controller, Get, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiCookieAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiCookieAuth,
+} from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { Request } from 'express';
 
@@ -9,12 +14,12 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Название проекта',
     description: 'Публичный эндпоинт для проверки доступности API',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Название проекта',
     schema: { type: 'string', example: 'Edgeucate API' },
   })
@@ -24,12 +29,13 @@ export class AppController {
 
   @Get('csrf-token')
   @ApiCookieAuth('csrf-token')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить CSRF токен',
-    description: 'Возвращает CSRF токен из cookie. Передавать в заголовке x-csrf-token для POST/PUT/PATCH/DELETE запросов.',
+    description:
+      'Возвращает CSRF токен из cookie. Передавать в заголовке x-csrf-token для POST/PUT/PATCH/DELETE запросов.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'CSRF токен',
     schema: {
       type: 'object',

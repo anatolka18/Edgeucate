@@ -1,4 +1,9 @@
-import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from '@nestjs/common';
 import { Observable, tap, catchError, throwError } from 'rxjs';
 import { Request, Response } from 'express';
 import { Reflector } from '@nestjs/core';
@@ -21,9 +26,14 @@ export class HttpMetricsInterceptor implements NestInterceptor {
     const handler = context.getHandler();
     const controller = context.getClass();
 
-    const controllerPath = this.reflector.get<string>(PATH_METADATA, controller) || '';
-    const handlerPath = this.reflector.get<string>(PATH_METADATA, handler) || '';
-    const route = `/${controllerPath}/${handlerPath}`.replace(/\/+/g, '/').replace(/\/$/, '') || req.path;
+    const controllerPath =
+      this.reflector.get<string>(PATH_METADATA, controller) || '';
+    const handlerPath =
+      this.reflector.get<string>(PATH_METADATA, handler) || '';
+    const route =
+      `/${controllerPath}/${handlerPath}`
+        .replace(/\/+/g, '/')
+        .replace(/\/$/, '') || req.path;
 
     const start = Date.now();
 
@@ -32,17 +42,35 @@ export class HttpMetricsInterceptor implements NestInterceptor {
         const duration = (Date.now() - start) / 1000;
         const statusCode = res.statusCode.toString();
         this.prometheusService.incrementHttpRequests(method, route, statusCode);
-        this.prometheusService.observeHttpRequestDuration(method, route, statusCode, duration);
+        this.prometheusService.observeHttpRequestDuration(
+          method,
+          route,
+          statusCode,
+          duration,
+        );
         if (res.statusCode >= 400) {
-          this.prometheusService.incrementHttpRequestErrors(method, route, statusCode);
+          this.prometheusService.incrementHttpRequestErrors(
+            method,
+            route,
+            statusCode,
+          );
         }
       }),
       catchError((error) => {
         const duration = (Date.now() - start) / 1000;
         const statusCode = (error.getStatus?.() || 500).toString();
         this.prometheusService.incrementHttpRequests(method, route, statusCode);
-        this.prometheusService.observeHttpRequestDuration(method, route, statusCode, duration);
-        this.prometheusService.incrementHttpRequestErrors(method, route, error.name || 'Unknown');
+        this.prometheusService.observeHttpRequestDuration(
+          method,
+          route,
+          statusCode,
+          duration,
+        );
+        this.prometheusService.incrementHttpRequestErrors(
+          method,
+          route,
+          error.name || 'Unknown',
+        );
         return throwError(() => error);
       }),
     );

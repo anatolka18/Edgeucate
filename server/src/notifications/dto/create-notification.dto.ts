@@ -1,4 +1,11 @@
-import { IsString, IsNotEmpty, IsOptional, IsEmail, IsEnum, IsObject } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsEmail,
+  IsEnum,
+  IsObject,
+} from 'class-validator';
 import { NotificationType } from '../schemas/notification.schema';
 
 export class CreateNotificationDto {

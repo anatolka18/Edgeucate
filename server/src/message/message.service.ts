@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import * as mongoose from 'mongoose';
 import { Message } from './schemas/message.schema';
@@ -64,7 +68,11 @@ export class MessageService {
     recipient: string,
     limit = 50,
     before?: string,
-  ): Promise<{ messages: Message[]; interlocutorName: string; hasMore: boolean }> {
+  ): Promise<{
+    messages: Message[];
+    interlocutorName: string;
+    hasMore: boolean;
+  }> {
     const recipientUser = await this.userModel.findOne({ email: recipient });
     if (!recipientUser) {
       throw new NotFoundException('Пользователь не найден.');
@@ -107,21 +115,18 @@ export class MessageService {
     if (!user) throw new NotFoundException('Пользователь не найден.');
     if (user.chat.length === 0) return [];
 
-    const interlocutorEmails = user.chat.map(c => c.interlocutor);
+    const interlocutorEmails = user.chat.map((c) => c.interlocutor);
 
     const interlocutors = await this.userModel.find(
       { email: { $in: interlocutorEmails } },
       { email: 1, username: 1, online: 1, avatar: 1 },
     );
-    const interlocutorMap = new Map(interlocutors.map(i => [i.email, i]));
+    const interlocutorMap = new Map(interlocutors.map((i) => [i.email, i]));
 
     const chatStats = await this.messageModel.aggregate([
       {
         $match: {
-          $or: [
-            { sender: email },
-            { recipient: email },
-          ],
+          $or: [{ sender: email }, { recipient: email }],
         },
       },
       { $sort: { date: -1 } },
@@ -153,9 +158,9 @@ export class MessageService {
       },
     ]);
 
-    const statsMap = new Map(chatStats.map(stat => [stat._id, stat]));
+    const statsMap = new Map(chatStats.map((stat) => [stat._id, stat]));
 
-    return user.chat.map(chat => {
+    return user.chat.map((chat) => {
       const stats = statsMap.get(chat.interlocutor) || {};
       const interlocutor = interlocutorMap.get(chat.interlocutor);
       return {
@@ -177,8 +182,10 @@ export class MessageService {
 
   async editMessage(messageId: string, senderEmail: string, newText: string) {
     const msg = await this.messageModel.findById(messageId);
-    if (!msg || msg.sender !== senderEmail) throw new NotFoundException('Сообщение не найдено или нет прав');
-    if (msg.deleted) throw new BadRequestException('Нельзя редактировать удалённое сообщение');
+    if (!msg || msg.sender !== senderEmail)
+      throw new NotFoundException('Сообщение не найдено или нет прав');
+    if (msg.deleted)
+      throw new BadRequestException('Нельзя редактировать удалённое сообщение');
     msg.message = newText;
     msg.edited = true;
     return msg.save();
@@ -186,20 +193,27 @@ export class MessageService {
 
   async deleteMessage(messageId: string, senderEmail: string) {
     const msg = await this.messageModel.findById(messageId);
-    if (!msg || msg.sender !== senderEmail) throw new NotFoundException('Сообщение не найдено или нет прав');
+    if (!msg || msg.sender !== senderEmail)
+      throw new NotFoundException('Сообщение не найдено или нет прав');
     msg.deleted = true;
     msg.message = '(сообщение удалено)';
     return msg.save();
   }
 
-  async markMessagesAsRead(readerEmail: string, fromEmail: string): Promise<void> {
+  async markMessagesAsRead(
+    readerEmail: string,
+    fromEmail: string,
+  ): Promise<void> {
     await this.messageModel.updateMany(
       { sender: fromEmail, recipient: readerEmail, checked: false },
       { $set: { checked: true } },
     );
   }
 
-  async getUnreadCount(recipientEmail: string, senderEmail: string): Promise<number> {
+  async getUnreadCount(
+    recipientEmail: string,
+    senderEmail: string,
+  ): Promise<number> {
     return this.messageModel.countDocuments({
       sender: senderEmail,
       recipient: recipientEmail,

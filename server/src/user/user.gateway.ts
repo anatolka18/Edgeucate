@@ -1,6 +1,11 @@
 import {
-  ConnectedSocket, MessageBody, OnGatewayConnection, OnGatewayDisconnect,
-  SubscribeMessage, WebSocketGateway, WebSocketServer,
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  OnGatewayDisconnect,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
 } from '@nestjs/websockets';
 import { Socket, Namespace } from 'socket.io';
 import { Logger } from '@nestjs/common';
@@ -15,7 +20,13 @@ import { APP_CONFIG } from '../common/config/app.config';
 
 interface AuthenticatedSocket extends Socket {
   data: {
-    user?: { id: string; email: string; role: string; username?: string; avatar?: string };
+    user?: {
+      id: string;
+      email: string;
+      role: string;
+      username?: string;
+      avatar?: string;
+    };
   };
 }
 
@@ -27,13 +38,18 @@ interface PeerInfo {
 }
 
 @WebSocketGateway({ namespace: 'users' })
-export class UserSocketService implements OnGatewayConnection, OnGatewayDisconnect {
+export class UserSocketService
+  implements OnGatewayConnection, OnGatewayDisconnect
+{
   private readonly logger = new Logger(UserSocketService.name);
 
   private typingUsers = new Map<string, Set<string>>();
   private lastMessageTimes = new Map<string, number>();
 
-  private connectionCounts = new Map<string, { count: number; resetAt: number }>();
+  private connectionCounts = new Map<
+    string,
+    { count: number; resetAt: number }
+  >();
   private readonly MAX_CONNECTIONS_PER_IP = 5;
   private readonly CONNECTION_WINDOW_MS = 60000;
 
@@ -41,7 +57,10 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
   private userSockets = new Map<string, Set<string>>();
   private socketRooms = new Map<string, Set<string>>();
-  private socketUsers = new Map<string, { email: string; username?: string; avatar?: string }>();
+  private socketUsers = new Map<
+    string,
+    { email: string; username?: string; avatar?: string }
+  >();
   private roomDeletionTimers = new Map<string, NodeJS.Timeout>();
   private roomCreators = new Map<string, string>();
 
@@ -102,7 +121,10 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
       const record = this.connectionCounts.get(ip);
       if (!record || now > record.resetAt) {
-        this.connectionCounts.set(ip, { count: 1, resetAt: now + this.CONNECTION_WINDOW_MS });
+        this.connectionCounts.set(ip, {
+          count: 1,
+          resetAt: now + this.CONNECTION_WINDOW_MS,
+        });
       } else {
         if (record.count >= this.MAX_CONNECTIONS_PER_IP) {
           return this.disconnectWithError(client, 'Слишком много подключений');
@@ -133,7 +155,7 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
         const user = await this.userService.findByEmail(email);
         username = user?.username;
         avatar = user?.avatar;
-      } catch (e) {
+      } catch {
         this.logger.warn(`[CONNECT] Failed to fetch user data for ${email}`);
       }
 
@@ -156,7 +178,8 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
       this.logger.debug(`[CONNECT] ${email} (${client.id})`);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       this.logger.error(`[CONNECT] Error: ${errorMessage}`);
       this.disconnectWithError(client, 'Ошибка подключения');
     }
@@ -186,7 +209,9 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
             await this.presenceService.offline(email);
             await this.notifyOnlineStatus(email, false);
           } catch (e) {
-            this.logger.error(`[DISCONNECT] Failed to update presence: ${e instanceof Error ? e.message : e}`);
+            this.logger.error(
+              `[DISCONNECT] Failed to update presence: ${e instanceof Error ? e.message : e}`,
+            );
           }
         }
       }
@@ -206,10 +231,12 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     const roomsArray = Array.from(rooms);
 
-    roomsArray.forEach(roomID => {
-      const clientsInRoom = Array.from(this.server.adapter.rooms.get(roomID) || []);
+    roomsArray.forEach((roomID) => {
+      const clientsInRoom = Array.from(
+        this.server.adapter.rooms.get(roomID) || [],
+      );
 
-      clientsInRoom.forEach(otherClientID => {
+      clientsInRoom.forEach((otherClientID) => {
         if (otherClientID !== client.id) {
           this.server.to(otherClientID).emit(ACTIONS.REMOVE_PEER, {
             peerID,
@@ -233,23 +260,31 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     const creatorEmail = this.roomCreators.get(roomID);
     if (!creatorEmail || creatorEmail !== email) return;
 
-    const clientsInRoom = Array.from(this.server.adapter.rooms.get(roomID) || []);
+    const clientsInRoom = Array.from(
+      this.server.adapter.rooms.get(roomID) || [],
+    );
     if (clientsInRoom.length > 0) return;
 
     if (this.roomDeletionTimers.has(roomID)) {
       clearTimeout(this.roomDeletionTimers.get(roomID)!);
     }
 
-    this.logger.debug(`[ROOM] Scheduling deletion for ${roomID} in 10s (creator ${email} left)`);
+    this.logger.debug(
+      `[ROOM] Scheduling deletion for ${roomID} in 10s (creator ${email} left)`,
+    );
 
     const timer = setTimeout(() => {
-      const currentClients = Array.from(this.server.adapter.rooms.get(roomID) || []);
+      const currentClients = Array.from(
+        this.server.adapter.rooms.get(roomID) || [],
+      );
       if (currentClients.length === 0) {
         this.roomCreators.delete(roomID);
         this.server.emit(ACTIONS.ROOM_DELETED, { roomID });
         this.logger.log(`[ROOM] Deleted empty room ${roomID}`);
       } else {
-        this.logger.debug(`[ROOM] Room ${roomID} still has ${currentClients.length} clients, keeping`);
+        this.logger.debug(
+          `[ROOM] Room ${roomID} still has ${currentClients.length} clients, keeping`,
+        );
       }
       this.roomDeletionTimers.delete(roomID);
     }, 10000);
@@ -257,7 +292,11 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     this.roomDeletionTimers.set(roomID, timer);
   }
 
-  private checkRateLimit(key: string, maxCount: number, windowMs: number): boolean {
+  private checkRateLimit(
+    key: string,
+    maxCount: number,
+    windowMs: number,
+  ): boolean {
     const now = Date.now();
     const record = this.eventCounts.get(key);
 
@@ -275,13 +314,18 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   }
 
   private isValidRoom(room: unknown): room is string {
-    return typeof room === 'string'
-      && room.length > 0
-      && room.length <= 100
-      && room.startsWith('Room_');
+    return (
+      typeof room === 'string' &&
+      room.length > 0 &&
+      room.length <= 100 &&
+      room.startsWith('Room_')
+    );
   }
 
-  private hasCommonRoom(senderSocketId: string, targetSocketId: string): boolean {
+  private hasCommonRoom(
+    senderSocketId: string,
+    targetSocketId: string,
+  ): boolean {
     const senderRooms = this.socketRooms.get(senderSocketId);
     const targetRooms = this.socketRooms.get(targetSocketId);
     if (!senderRooms || !targetRooms) return false;
@@ -299,7 +343,8 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   ) {
     try {
       const sender = client.data.user?.email;
-      if (!sender) return client.emit('error', { message: 'Ошибка аутентификации' });
+      if (!sender)
+        return client.emit('error', { message: 'Ошибка аутентификации' });
 
       if (!data.recipient || typeof data.recipient !== 'string') {
         return client.emit('error', { message: 'Получатель не указан' });
@@ -316,11 +361,14 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       const now = Date.now();
       const lastTime = this.lastMessageTimes.get(sender);
       if (lastTime && now - lastTime < APP_CONFIG.MESSAGE.THROTTLE_MS) {
-        return client.emit('error', { message: 'Слишком часто. Подождите немного.' });
+        return client.emit('error', {
+          message: 'Слишком часто. Подождите немного.',
+        });
       }
 
       const cleanMessage = sanitizeHtml(data.message?.trim() || '');
-      if (!cleanMessage) return client.emit('error', { message: 'Сообщение пустое' });
+      if (!cleanMessage)
+        return client.emit('error', { message: 'Сообщение пустое' });
       if (cleanMessage.length > APP_CONFIG.MESSAGE.MAX_LENGTH) {
         return client.emit('error', { message: 'Слишком длинное' });
       }
@@ -337,25 +385,37 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
         ? (result as any).toObject()
         : result;
 
-      this.server.to(data.recipient).emit('on_send_message', { ...plainMessage, unread: true });
+      this.server
+        .to(data.recipient)
+        .emit('on_send_message', { ...plainMessage, unread: true });
       this.server.to(sender).emit('on_send_message', plainMessage);
       this.sendUnreadCount(data.recipient, sender);
     } catch (error) {
-      this.logger.error(`[SEND_MESSAGE] Error: ${error instanceof Error ? error.message : error}`);
+      this.logger.error(
+        `[SEND_MESSAGE] Error: ${error instanceof Error ? error.message : error}`,
+      );
       client.emit('error', { message: 'Ошибка отправки сообщения' });
     }
   }
 
   @SubscribeMessage('read_messages')
-  async readMessages(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() data: { from: string }) {
+  async readMessages(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { from: string },
+  ) {
     try {
       if (!data.from || typeof data.from !== 'string') {
         return client.emit('error', { message: 'Неверный формат' });
       }
-      await this.messageService.markMessagesAsRead(client.data.user.email, data.from);
+      await this.messageService.markMessagesAsRead(
+        client.data.user.email,
+        data.from,
+      );
       this.sendUnreadCount(client.data.user.email, data.from);
     } catch (error) {
-      this.logger.error(`[READ_MESSAGES] Error: ${error instanceof Error ? error.message : error}`);
+      this.logger.error(
+        `[READ_MESSAGES] Error: ${error instanceof Error ? error.message : error}`,
+      );
       client.emit('error', { message: 'Ошибка отметки прочтения' });
     }
   }
@@ -373,11 +433,17 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       const cleanMessage = sanitizeHtml(data.message?.trim() || '');
       if (!cleanMessage) return;
 
-      const updated = await this.messageService.editMessage(data.messageId, sender, cleanMessage);
+      const updated = await this.messageService.editMessage(
+        data.messageId,
+        sender,
+        cleanMessage,
+      );
       this.server.to(updated.sender).emit('message_edited', updated);
       this.server.to(updated.recipient).emit('message_edited', updated);
     } catch (error) {
-      this.logger.error(`[EDIT_MESSAGE] Error: ${error instanceof Error ? error.message : error}`);
+      this.logger.error(
+        `[EDIT_MESSAGE] Error: ${error instanceof Error ? error.message : error}`,
+      );
       client.emit('error', { message: 'Ошибка редактирования' });
     }
   }
@@ -392,17 +458,25 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       if (!sender) return;
       if (!data.messageId || typeof data.messageId !== 'string') return;
 
-      const updated = await this.messageService.deleteMessage(data.messageId, sender);
+      const updated = await this.messageService.deleteMessage(
+        data.messageId,
+        sender,
+      );
       this.server.to(updated.sender).emit('message_deleted', updated);
       this.server.to(updated.recipient).emit('message_deleted', updated);
     } catch (error) {
-      this.logger.error(`[DELETE_MESSAGE] Error: ${error instanceof Error ? error.message : error}`);
+      this.logger.error(
+        `[DELETE_MESSAGE] Error: ${error instanceof Error ? error.message : error}`,
+      );
       client.emit('error', { message: 'Ошибка удаления' });
     }
   }
 
   @SubscribeMessage('typing_start')
-  async typingStart(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() data: { recipient: string }) {
+  async typingStart(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { recipient: string },
+  ) {
     const sender = client.data.user?.email;
     if (!sender || !data.recipient) return;
 
@@ -410,13 +484,19 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       return;
     }
 
-    if (!this.typingUsers.has(data.recipient)) this.typingUsers.set(data.recipient, new Set());
+    if (!this.typingUsers.has(data.recipient))
+      this.typingUsers.set(data.recipient, new Set());
     this.typingUsers.get(data.recipient)!.add(sender);
-    this.server.to(data.recipient).emit('typing', { user: sender, typing: true });
+    this.server
+      .to(data.recipient)
+      .emit('typing', { user: sender, typing: true });
   }
 
   @SubscribeMessage('typing_end')
-  async typingEnd(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() data: { recipient: string }) {
+  async typingEnd(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { recipient: string },
+  ) {
     const sender = client.data.user?.email;
     if (!sender || !data.recipient) return;
 
@@ -429,11 +509,16 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       typists.delete(sender);
       if (typists.size === 0) this.typingUsers.delete(data.recipient);
     }
-    this.server.to(data.recipient).emit('typing', { user: sender, typing: false });
+    this.server
+      .to(data.recipient)
+      .emit('typing', { user: sender, typing: false });
   }
 
   @SubscribeMessage(ACTIONS.JOIN)
-  joinRoom(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() config: { room: string }) {
+  joinRoom(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() config: { room: string },
+  ) {
     const { room } = config;
 
     if (!client.data?.user) {
@@ -459,20 +544,24 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     const oldSockets = this.userSockets.get(userEmail);
     if (oldSockets) {
-      oldSockets.forEach(oldSocketID => {
+      oldSockets.forEach((oldSocketID) => {
         if (oldSocketID !== client.id) {
           const oldSocket = this.server.sockets.get(oldSocketID);
           if (oldSocket) {
             const oldRooms = this.socketRooms.get(oldSocketID);
             if (oldRooms && oldRooms.has(room)) {
-              const oldUserInfo = this.socketUsers.get(oldSocketID) || { email: userEmail };
+              const oldUserInfo = this.socketUsers.get(oldSocketID) || {
+                email: userEmail,
+              };
 
               this.server.to(client.id).emit(ACTIONS.REMOVE_PEER, {
                 peerID: oldUserInfo.email,
               });
 
-              const clientsInRoom = Array.from(this.server.adapter.rooms.get(room) || []);
-              clientsInRoom.forEach(otherID => {
+              const clientsInRoom = Array.from(
+                this.server.adapter.rooms.get(room) || [],
+              );
+              clientsInRoom.forEach((otherID) => {
                 if (otherID !== oldSocketID && otherID !== client.id) {
                   this.server.to(otherID).emit(ACTIONS.REMOVE_PEER, {
                     peerID: oldUserInfo.email,
@@ -500,7 +589,7 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     const clients = Array.from(this.server.adapter.rooms.get(room) || []);
 
     const existingPeers: PeerInfo[] = [];
-    clients.forEach(clientID => {
+    clients.forEach((clientID) => {
       if (clientID === client.id) return;
       const peerInfo = this.socketUsers.get(clientID);
       if (peerInfo) {
@@ -515,7 +604,7 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     client.emit(ACTIONS.ALL_PEERS, { peers: existingPeers });
 
-    clients.forEach(clientID => {
+    clients.forEach((clientID) => {
       if (clientID === client.id) return;
       this.server.to(clientID).emit(ACTIONS.ADD_PEER, {
         peerID: userEmail,
@@ -541,7 +630,9 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     }
     this.shareRoomsInfoToClient(client);
 
-    this.logger.debug(`[JOIN] ${userEmail} joined ${room} (peers: ${existingPeers.length})`);
+    this.logger.debug(
+      `[JOIN] ${userEmail} joined ${room} (peers: ${existingPeers.length})`,
+    );
   }
 
   @SubscribeMessage(ACTIONS.LEAVE)
@@ -555,10 +646,12 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     const roomsToLeave = Array.from(rooms);
 
-    roomsToLeave.forEach(roomID => {
-      const clientsInRoom = Array.from(this.server.adapter.rooms.get(roomID) || []);
+    roomsToLeave.forEach((roomID) => {
+      const clientsInRoom = Array.from(
+        this.server.adapter.rooms.get(roomID) || [],
+      );
 
-      clientsInRoom.forEach(otherClientID => {
+      clientsInRoom.forEach((otherClientID) => {
         if (otherClientID !== client.id) {
           this.server.to(otherClientID).emit(ACTIONS.REMOVE_PEER, {
             peerID,
@@ -584,7 +677,11 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage(ACTIONS.RELAY_SDP)
   relaySDP(
     @ConnectedSocket() client: Socket,
-    @MessageBody() { peerID, sessionDescription }: { peerID: string; sessionDescription: RTCSessionDescriptionInit }
+    @MessageBody()
+    {
+      peerID,
+      sessionDescription,
+    }: { peerID: string; sessionDescription: RTCSessionDescriptionInit },
   ) {
     const senderInfo = this.socketUsers.get(client.id);
     if (!senderInfo) {
@@ -609,7 +706,7 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       return;
     }
 
-    targetSockets.forEach(socketID => {
+    targetSockets.forEach((socketID) => {
       if (this.hasCommonRoom(client.id, socketID)) {
         this.server.to(socketID).emit(ACTIONS.SESSION_DESCRIPTION, {
           peerID: senderEmail,
@@ -622,7 +719,11 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage(ACTIONS.RELAY_ICE)
   relayICE(
     @ConnectedSocket() client: Socket,
-    @MessageBody() { peerID, iceCandidate }: { peerID: string; iceCandidate: RTCIceCandidateInit }
+    @MessageBody()
+    {
+      peerID,
+      iceCandidate,
+    }: { peerID: string; iceCandidate: RTCIceCandidateInit },
   ) {
     const senderInfo = this.socketUsers.get(client.id);
     if (!senderInfo) {
@@ -643,11 +744,13 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     const targetSockets = this.userSockets.get(peerID);
     if (!targetSockets || targetSockets.size === 0) {
-      this.logger.debug(`[RELAY_ICE] Target ${peerID} not found, dropping ICE candidate`);
+      this.logger.debug(
+        `[RELAY_ICE] Target ${peerID} not found, dropping ICE candidate`,
+      );
       return;
     }
 
-    targetSockets.forEach(socketID => {
+    targetSockets.forEach((socketID) => {
       if (this.hasCommonRoom(client.id, socketID)) {
         this.server.to(socketID).emit(ACTIONS.ICE_CANDIDATE, {
           peerID: senderEmail,
@@ -658,7 +761,10 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   }
 
   @SubscribeMessage(ACTIONS.CREATE_ROOM)
-  createRoom(@ConnectedSocket() client: Socket, @MessageBody() { roomID }: { roomID: string }) {
+  createRoom(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() { roomID }: { roomID: string },
+  ) {
     if (!client.data?.user) {
       return client.emit('error', { message: 'Необходима авторизация' });
     }
@@ -669,11 +775,13 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
     const userEmail = client.data.user.email;
     if (!this.checkRateLimit(`create_room:${userEmail}`, 5, 60000)) {
-      return client.emit('error', { message: 'Слишком много комнат создаётся. Подождите минуту.' });
+      return client.emit('error', {
+        message: 'Слишком много комнат создаётся. Подождите минуту.',
+      });
     }
 
     const userInfo = this.socketUsers.get(client.id);
-    
+
     if (userInfo) {
       this.roomCreators.set(roomID, userInfo.email);
     }
@@ -692,14 +800,18 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
   @SubscribeMessage(ACTIONS.PEER_STATUS_UPDATE)
   relayPeerStatus(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() { room, status }: {
+    @MessageBody()
+    {
+      room,
+      status,
+    }: {
       room: string;
       status: Partial<{ video: boolean; audio: boolean; screenShare: boolean }>;
-    }
+    },
   ) {
     if (!client.data?.user) return;
     if (!this.isValidRoom(room)) return;
-    
+
     const userEmail = client.data.user.email;
     if (!this.checkRateLimit(`status:${userEmail}`, 20, 1000)) return;
 
@@ -724,8 +836,12 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     const userEmail = userInfo.email;
     const allRooms = Array.from(this.server.adapter.rooms.keys());
 
-    return allRooms.filter(roomID => {
-      if (!roomID || typeof roomID !== 'string' || !roomID.startsWith('Room_')) {
+    return allRooms.filter((roomID) => {
+      if (
+        !roomID ||
+        typeof roomID !== 'string' ||
+        !roomID.startsWith('Room_')
+      ) {
         return false;
       }
       const creatorEmail = this.roomCreators.get(roomID);
@@ -735,10 +851,17 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
 
   private async sendUnreadCount(recipientEmail: string, senderEmail: string) {
     try {
-      const count = await this.messageService.getUnreadCount(recipientEmail, senderEmail);
-      this.server.to(recipientEmail).emit('unread_count', { from: senderEmail, count });
+      const count = await this.messageService.getUnreadCount(
+        recipientEmail,
+        senderEmail,
+      );
+      this.server
+        .to(recipientEmail)
+        .emit('unread_count', { from: senderEmail, count });
     } catch (error) {
-      this.logger.warn(`[UNREAD_COUNT] Failed to get count: ${error instanceof Error ? error.message : error}`);
+      this.logger.warn(
+        `[UNREAD_COUNT] Failed to get count: ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 
@@ -747,11 +870,16 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
       const chats = await this.messageService.getChats(email);
       for (const chat of chats) {
         if (chat.unreadCount > 0) {
-          this.server.to(email).emit('unread_count', { from: chat.interlocutor, count: chat.unreadCount });
+          this.server.to(email).emit('unread_count', {
+            from: chat.interlocutor,
+            count: chat.unreadCount,
+          });
         }
       }
     } catch (error) {
-      this.logger.warn(`[UNREAD_NOTIF] Failed for ${email}: ${error instanceof Error ? error.message : error}`);
+      this.logger.warn(
+        `[UNREAD_NOTIF] Failed for ${email}: ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 
@@ -759,20 +887,25 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     try {
       const chats = await this.messageService.getChats(email);
       for (const chat of chats) {
-        this.server.to(chat.interlocutor).emit('user_status', { email, online });
+        this.server
+          .to(chat.interlocutor)
+          .emit('user_status', { email, online });
       }
     } catch (error) {
-      this.logger.warn(`[ONLINE_STATUS] Failed for ${email}: ${error instanceof Error ? error.message : error}`);
+      this.logger.warn(
+        `[ONLINE_STATUS] Failed for ${email}: ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 
   private async sendOnlineStatusesToUser(email: string) {
     try {
       const chats = await this.messageService.getChats(email);
-      const interlocutorEmails = chats.map(c => c.interlocutor);
+      const interlocutorEmails = chats.map((c) => c.interlocutor);
       if (interlocutorEmails.length === 0) return;
 
-      const interlocutors = await this.presenceService.getUsersByEmails(interlocutorEmails);
+      const interlocutors =
+        await this.presenceService.getUsersByEmails(interlocutorEmails);
       for (const interlocutor of interlocutors) {
         this.server.to(email).emit('user_status', {
           email: interlocutor.email,
@@ -780,7 +913,9 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
         });
       }
     } catch (error) {
-      this.logger.warn(`[ONLINE_STATUSES] Failed for ${email}: ${error instanceof Error ? error.message : error}`);
+      this.logger.warn(
+        `[ONLINE_STATUSES] Failed for ${email}: ${error instanceof Error ? error.message : error}`,
+      );
     }
   }
 
@@ -788,7 +923,9 @@ export class UserSocketService implements OnGatewayConnection, OnGatewayDisconne
     this.typingUsers.forEach((typists, recipient) => {
       if (typists.has(email)) {
         typists.delete(email);
-        this.server.to(recipient).emit('typing', { user: email, typing: false });
+        this.server
+          .to(recipient)
+          .emit('typing', { user: email, typing: false });
       }
     });
   }

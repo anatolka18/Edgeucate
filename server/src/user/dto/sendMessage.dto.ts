@@ -3,7 +3,8 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class SendMessageDto {
   @ApiProperty({
-    description: 'Email отправителя сообщения. В REST API автоматически устанавливается из JWT токена (не нужно передавать). В WebSocket используется из данных клиента.',
+    description:
+      'Email отправителя сообщения. В REST API автоматически устанавливается из JWT токена (не нужно передавать). В WebSocket используется из данных клиента.',
     example: 'sender@example.com',
     format: 'email',
     maxLength: 100,
@@ -27,7 +28,8 @@ export class SendMessageDto {
   recipient: string;
 
   @ApiProperty({
-    description: 'Текст сообщения. Будет автоматически очищен от HTML через DOMPurify (защита от XSS). Максимум 500 символов.',
+    description:
+      'Текст сообщения. Будет автоматически очищен от HTML через DOMPurify (защита от XSS). Максимум 500 символов.',
     example: 'Привет! Когда можем созвониться для обсуждения занятий?',
     maxLength: 500,
     required: true,

@@ -1,8 +1,19 @@
-import { Controller, Get, Post, Body, Put, Param, Delete, UseGuards, Request, Query } from '@nestjs/common';
-import { 
-  ApiTags, 
-  ApiOperation, 
-  ApiResponse, 
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Put,
+  Param,
+  Delete,
+  UseGuards,
+  Request,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
@@ -21,17 +32,18 @@ import { UpdateAdvertisementDto } from './dto/updateAdvertisement.dto';
 @ApiTags('advertisements')
 @Controller('advertisement')
 export class AdvertisementController {
-  constructor(private advertisementService: AdvertisementService) { }
+  constructor(private advertisementService: AdvertisementService) {}
 
   @Post('/my')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить мои объявления',
-    description: 'Возвращает список объявлений текущего пользователя (по email из JWT токена). Требует аутентификации и CSRF токена.',
+    description:
+      'Возвращает список объявлений текущего пользователя (по email из JWT токена). Требует аутентификации и CSRF токена.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Список объявлений пользователя',
     schema: {
       example: [
@@ -47,8 +59,8 @@ export class AdvertisementController {
       ],
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован (нет или невалидный JWT токен)',
     schema: {
       example: {
@@ -57,8 +69,8 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   getMyAdvertisement(@Request() req) {
@@ -66,24 +78,25 @@ export class AdvertisementController {
   }
 
   @Get('search')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Поиск объявлений',
-    description: 'Полнотекстовый поиск по заголовку, описанию и предмету. Публичный endpoint.',
+    description:
+      'Полнотекстовый поиск по заголовку, описанию и предмету. Публичный endpoint.',
   })
-  @ApiQuery({ 
-    name: 'query', 
-    required: false, 
+  @ApiQuery({
+    name: 'query',
+    required: false,
     description: 'Поисковый запрос',
     example: 'ЕГЭ математика',
   })
-  @ApiQuery({ 
-    name: 'subject', 
-    required: false, 
+  @ApiQuery({
+    name: 'subject',
+    required: false,
     description: 'Фильтр по предмету',
     example: 'Mathematics',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Найденные объявления',
     schema: {
       example: [
@@ -102,8 +115,8 @@ export class AdvertisementController {
       ],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Ничего не найдено (пустой массив)',
     schema: {
       example: [],
@@ -117,26 +130,27 @@ export class AdvertisementController {
   }
 
   @Get()
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить все объявления (с пагинацией)',
-    description: 'Возвращает список активных объявлений с пагинацией. Публичный endpoint.',
+    description:
+      'Возвращает список активных объявлений с пагинацией. Публичный endpoint.',
   })
-  @ApiQuery({ 
-    name: 'page', 
-    required: false, 
+  @ApiQuery({
+    name: 'page',
+    required: false,
     description: 'Номер страницы (default: 1)',
     example: 1,
     type: Number,
   })
-  @ApiQuery({ 
-    name: 'limit', 
-    required: false, 
+  @ApiQuery({
+    name: 'limit',
+    required: false,
     description: 'Количество объявлений на странице (default: 20, max: 100)',
     example: 20,
     type: Number,
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Список объявлений',
     schema: {
       example: {
@@ -159,10 +173,7 @@ export class AdvertisementController {
       },
     },
   })
-  findAll(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
+  findAll(@Query('page') page?: string, @Query('limit') limit?: string) {
     return this.advertisementService.findAll(
       parseInt(page) || 1,
       parseInt(limit) || 20,
@@ -173,13 +184,14 @@ export class AdvertisementController {
   @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles(Role.TEACHER)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Обновить объявление',
-    description: 'Обновляет существующее объявление. Доступно только пользователям с ролью TEACHER. Требует JWT аутентификации, роли и CSRF токена.',
+    description:
+      'Обновляет существующее объявление. Доступно только пользователям с ролью TEACHER. Требует JWT аутентификации, роли и CSRF токена.',
   })
   @ApiBody({ type: UpdateAdvertisementDto })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Объявление успешно обновлено',
     schema: {
       example: {
@@ -193,8 +205,8 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидные данные (валидация)',
     schema: {
       example: {
@@ -204,35 +216,40 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Нет прав (нужна роль TEACHER или невалидный CSRF токен)',
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Объявление не найдено',
   })
-  updateAdvertisement(@Body() updateAdvertisementDto: UpdateAdvertisementDto): Promise<Advertisement> {
-    return this.advertisementService.updateAdvertisement(updateAdvertisementDto);
+  updateAdvertisement(
+    @Body() updateAdvertisementDto: UpdateAdvertisementDto,
+  ): Promise<Advertisement> {
+    return this.advertisementService.updateAdvertisement(
+      updateAdvertisementDto,
+    );
   }
 
   @Get(':advertisementId')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить объявление по ID',
-    description: 'Возвращает одно объявление с полными данными (включая информацию о создателе). Публичный endpoint.',
+    description:
+      'Возвращает одно объявление с полными данными (включая информацию о создателе). Публичный endpoint.',
   })
-  @ApiParam({ 
-    name: 'advertisementId', 
+  @ApiParam({
+    name: 'advertisementId',
     description: 'MongoDB ObjectId объявления',
     example: '64f1a2b3c4d5e6f7g8h9i0j1',
     type: String,
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Объявление найдено',
     schema: {
       example: {
@@ -252,8 +269,8 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Объявление не найдено',
     schema: {
       example: {
@@ -271,13 +288,14 @@ export class AdvertisementController {
   @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles(Role.TEACHER)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Создать объявление',
-    description: 'Создаёт новое объявление репетитора. Доступно только пользователям с ролью TEACHER. Требует JWT аутентификации, роли и CSRF токена.',
+    description:
+      'Создаёт новое объявление репетитора. Доступно только пользователям с ролью TEACHER. Требует JWT аутентификации, роли и CSRF токена.',
   })
   @ApiBody({ type: CreateAdvertisementDto })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Объявление успешно создано',
     schema: {
       example: {
@@ -296,8 +314,8 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидные данные (валидация)',
     schema: {
       example: {
@@ -310,37 +328,42 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Нет прав (нужна роль TEACHER или невалидный CSRF токен)',
   })
-  @ApiResponse({ 
-    status: 409, 
+  @ApiResponse({
+    status: 409,
     description: 'Объявление уже существует для этого пользователя',
   })
-  async createAdvertisement(@Body() createAdvertisementDto: CreateAdvertisementDto) {
-    return this.advertisementService.createAdvertisement(createAdvertisementDto);
+  async createAdvertisement(
+    @Body() createAdvertisementDto: CreateAdvertisementDto,
+  ) {
+    return this.advertisementService.createAdvertisement(
+      createAdvertisementDto,
+    );
   }
 
   @Delete(':advertisementId')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Удалить объявление',
-    description: 'Удаляет объявление по ID. Доступно только владельцу объявления. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Удаляет объявление по ID. Доступно только владельцу объявления. Требует JWT аутентификации и CSRF токена.',
   })
-  @ApiParam({ 
-    name: 'advertisementId', 
+  @ApiParam({
+    name: 'advertisementId',
     description: 'MongoDB ObjectId объявления для удаления',
     example: '64f1a2b3c4d5e6f7g8h9i0j1',
     type: String,
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Объявление успешно удалено',
     schema: {
       example: {
@@ -349,16 +372,16 @@ export class AdvertisementController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Нет прав (не владелец или невалидный CSRF токен)',
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Объявление не найдено',
   })
   async deleteAdvertisement(@Param('advertisementId') advertisementId: string) {

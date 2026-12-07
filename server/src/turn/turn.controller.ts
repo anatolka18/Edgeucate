@@ -1,8 +1,8 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { 
-  ApiTags, 
-  ApiOperation, 
-  ApiResponse, 
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { TurnService } from './turn.service';
@@ -16,12 +16,13 @@ export class TurnController {
   @Get('config')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить TURN/STUN конфигурацию для WebRTC',
-    description: 'Возвращает конфигурацию ICE серверов для установки WebRTC соединения. Включает: 1) публичный STUN сервер для обнаружения кандидатов, 2) защищённый TURN сервер с time-limited credentials (HMAC-SHA1, TTL 1 час) для обхода симметричного NAT. Credentials генерируются динамически и не хранятся в JS бандле. Требует JWT аутентификации.',
+    description:
+      'Возвращает конфигурацию ICE серверов для установки WebRTC соединения. Включает: 1) публичный STUN сервер для обнаружения кандидатов, 2) защищённый TURN сервер с time-limited credentials (HMAC-SHA1, TTL 1 час) для обхода симметричного NAT. Credentials генерируются динамически и не хранятся в JS бандле. Требует JWT аутентификации.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Конфигурация ICE серверов',
     schema: {
       example: {
@@ -44,8 +45,8 @@ export class TurnController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
     schema: {
       example: {
@@ -54,8 +55,8 @@ export class TurnController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 500, 
+  @ApiResponse({
+    status: 500,
     description: 'Ошибка генерации TURN credentials',
     schema: {
       example: {

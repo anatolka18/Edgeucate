@@ -31,5 +31,5 @@ AdvertisementSchema.set('toJSON', {
     delete ret.__v;
     if (ret._id) ret._id = ret._id.toString();
     return ret;
-  }
+  },
 });

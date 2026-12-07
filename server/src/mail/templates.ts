@@ -1,4 +1,8 @@
-export const verificationTemplate = (url: string, token: string, clientUrl: string) => `
+export const verificationTemplate = (
+  url: string,
+  token: string,
+  clientUrl: string,
+) => `
 <!DOCTYPE html>
 <html>
 <head>
@@ -45,7 +49,11 @@ export const verificationTemplate = (url: string, token: string, clientUrl: stri
 </html>
 `;
 
-export const resetPasswordTemplate = (url: string, token: string, clientUrl: string) => `
+export const resetPasswordTemplate = (
+  url: string,
+  token: string,
+  clientUrl: string,
+) => `
 <!DOCTYPE html>
 <html>
 <head>

@@ -1,5 +1,15 @@
-﻿import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+﻿import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  HeadObjectCommand,
+} from '@aws-sdk/client-s3';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User } from '../user/schemas/user.schema';
@@ -29,7 +39,11 @@ export class StorageService {
     });
   }
 
-  async uploadAvatar(email: string, fileBuffer: Buffer, mimetype: string): Promise<string> {
+  async uploadAvatar(
+    email: string,
+    fileBuffer: Buffer,
+    mimetype: string,
+  ): Promise<string> {
     const user = await this.userModel.findOne({ email });
     if (!user) throw new NotFoundException('Пользователь не найден');
 
@@ -46,7 +60,10 @@ export class StorageService {
       const image = sharp(fileBuffer);
       const metadata = await image.metadata();
 
-      if (!metadata.format || !['jpeg', 'png', 'webp'].includes(metadata.format)) {
+      if (
+        !metadata.format ||
+        !['jpeg', 'png', 'webp'].includes(metadata.format)
+      ) {
         throw new BadRequestException('Поддерживаются только JPEG, PNG и WebP');
       }
 
@@ -62,7 +79,11 @@ export class StorageService {
     const sanitizedEmail = email.replace(/[@.]/g, '_');
     const fileKey = `${sanitizedEmail}.webp`;
 
-    if (user.avatar && user.avatar !== 'default.png' && !user.avatar.startsWith('http')) {
+    if (
+      user.avatar &&
+      user.avatar !== 'default.png' &&
+      !user.avatar.startsWith('http')
+    ) {
       const oldKey = user.avatar.replace('/avatars/', '').split('?')[0];
       await this.deleteFromS3(oldKey);
     }
@@ -94,7 +115,11 @@ export class StorageService {
     const user = await this.userModel.findOne({ email });
     if (!user) throw new NotFoundException('Пользователь не найден');
 
-    if (user.avatar && user.avatar !== 'default.png' && !user.avatar.startsWith('http')) {
+    if (
+      user.avatar &&
+      user.avatar !== 'default.png' &&
+      !user.avatar.startsWith('http')
+    ) {
       const fileKey = user.avatar.replace('/avatars/', '').split('?')[0];
       await this.deleteFromS3(fileKey);
     }
@@ -118,7 +143,6 @@ export class StorageService {
           Key: fileKey,
         }),
       );
-    } catch {
-    }
+    } catch {}
   }
 }

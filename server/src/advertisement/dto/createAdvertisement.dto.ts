@@ -1,4 +1,11 @@
-import { IsString, IsNumber, IsNotEmpty, Min, MaxLength, IsEmail, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsNotEmpty,
+  Min,
+  MaxLength,
+  IsEmail,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateAdvertisementDto {
@@ -18,7 +25,14 @@ export class CreateAdvertisementDto {
     example: 'Mathematics',
     maxLength: 50,
     required: true,
-    enum: ['Mathematics', 'Physics', 'English', 'Chemistry', 'Biology', 'History'],
+    enum: [
+      'Mathematics',
+      'Physics',
+      'English',
+      'Chemistry',
+      'Biology',
+      'History',
+    ],
   })
   @IsString()
   @IsNotEmpty({ message: 'Предмет не может быть пустым' })
@@ -27,7 +41,8 @@ export class CreateAdvertisementDto {
 
   @ApiProperty({
     description: 'Подробное описание объявления',
-    example: 'Опытный преподаватель с 10-летним стажем. Помогу подготовиться к ЕГЭ по математике на 90+ баллов. Индивидуальный подход к каждому ученику.',
+    example:
+      'Опытный преподаватель с 10-летним стажем. Помогу подготовиться к ЕГЭ по математике на 90+ баллов. Индивидуальный подход к каждому ученику.',
     maxLength: 1000,
     required: true,
   })

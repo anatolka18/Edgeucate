@@ -91,7 +91,8 @@
   "overrides": {
     "chokidar": "^4.0.0",
     "brace-expansion": "^5.0.10",
-    "minimatch": "^10.0.3",
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6",
     "multer": "^2.3.0",
     "qs": "^6.15.4",
     "js-yaml": "^5.4.1"

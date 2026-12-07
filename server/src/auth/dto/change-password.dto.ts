@@ -13,7 +13,8 @@ export class ChangePasswordDto {
   oldPassword: string;
 
   @ApiProperty({
-    description: 'Новый пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
+    description:
+      'Новый пароль. Минимум 8 символов, должен содержать заглавные буквы, строчные буквы, цифры и специальные символы',
     example: 'NewStrongPassword456!',
     minLength: 8,
     required: true,

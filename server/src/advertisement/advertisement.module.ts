@@ -9,7 +9,9 @@ import { PrometheusModule } from '../prometheus/prometheus.module';
 
 @Module({
   imports: [
-    MongooseModule.forFeature([{ name: 'Advertisement', schema: AdvertisementSchema }]),
+    MongooseModule.forFeature([
+      { name: 'Advertisement', schema: AdvertisementSchema },
+    ]),
     MongooseModule.forFeature([{ name: 'User', schema: UserSchema }]),
     forwardRef(() => UserModule),
     PrometheusModule,

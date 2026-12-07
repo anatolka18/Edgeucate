@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import * as mongoose from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
 import { Advertisement } from './schemas/advertisement.schema';
@@ -19,22 +23,25 @@ export class AdvertisementService {
     private userModel: mongoose.Model<User>,
     private prometheusService: PrometheusService,
     private cacheService: CacheService,
-  ) { }
+  ) {}
 
   private async enrichWithAvatar(ads: any[]): Promise<any[]> {
     if (ads.length === 0) return [];
 
-    const emails = [...new Set(ads.map(ad => ad.email).filter(Boolean))];
+    const emails = [...new Set(ads.map((ad) => ad.email).filter(Boolean))];
     if (emails.length === 0) return ads;
 
-    const users = await this.userModel.find(
-      { email: { $in: emails } },
-      { email: 1, avatar: 1, username: 1, description: 1 },
-    ).lean().exec();
+    const users = await this.userModel
+      .find(
+        { email: { $in: emails } },
+        { email: 1, avatar: 1, username: 1, description: 1 },
+      )
+      .lean()
+      .exec();
 
-    const userMap = new Map(users.map(u => [u.email, u]));
+    const userMap = new Map(users.map((u) => [u.email, u]));
 
-    return ads.map(ad => {
+    return ads.map((ad) => {
       const user = userMap.get(ad.email);
       return {
         ...ad,
@@ -58,15 +65,29 @@ export class AdvertisementService {
     return this.enrichWithAvatar(ads);
   }
 
-  async findAll(page = 1, limit = 20): Promise<{ data: any[]; total: number; page: number; totalPages: number }> {
+  async findAll(
+    page = 1,
+    limit = 20,
+  ): Promise<{ data: any[]; total: number; page: number; totalPages: number }> {
     const cacheKey = `ads:list:${page}:${limit}`;
 
-    const cached = await this.cacheService.get<{ data: any[]; total: number; page: number; totalPages: number }>(cacheKey);
+    const cached = await this.cacheService.get<{
+      data: any[];
+      total: number;
+      page: number;
+      totalPages: number;
+    }>(cacheKey);
     if (cached) return cached;
-    
+
     const skip = (page - 1) * limit;
     const [data, total] = await Promise.all([
-      this.advertisementModel.find().sort({ date: -1 }).skip(skip).limit(limit).lean().exec(),
+      this.advertisementModel
+        .find()
+        .sort({ date: -1 })
+        .skip(skip)
+        .limit(limit)
+        .lean()
+        .exec(),
       this.advertisementModel.countDocuments(),
     ]);
 
@@ -105,23 +126,37 @@ export class AdvertisementService {
       this.prometheusService.incrementSearchQuery(subject);
     }
 
-    const ads = await this.advertisementModel.find(filter).limit(200).lean().exec();
+    const ads = await this.advertisementModel
+      .find(filter)
+      .limit(200)
+      .lean()
+      .exec();
     const result = await this.enrichWithAvatar(ads);
 
     await this.cacheService.set(cacheKey, result, CACHE_TTL_SECONDS);
     return result;
   }
 
-  async createAdvertisement(createAdvertisementDto: CreateAdvertisementDto): Promise<any> {
-    const user = await this.userModel.findOne({ email: createAdvertisementDto.email });
+  async createAdvertisement(
+    createAdvertisementDto: CreateAdvertisementDto,
+  ): Promise<any> {
+    const user = await this.userModel.findOne({
+      email: createAdvertisementDto.email,
+    });
     if (!user) throw new NotFoundException('Пользователь не найден');
-    if (user.role !== 'Teacher') throw new BadRequestException('Только преподаватели могут создавать объявления');
+    if (user.role !== 'Teacher')
+      throw new BadRequestException(
+        'Только преподаватели могут создавать объявления',
+      );
 
     const advertisementYet = await this.advertisementModel.findOne({
       email: createAdvertisementDto.email,
-      subject: createAdvertisementDto.subject
+      subject: createAdvertisementDto.subject,
     });
-    if (advertisementYet) throw new BadRequestException('Объявление с таким предметом уже существует');
+    if (advertisementYet)
+      throw new BadRequestException(
+        'Объявление с таким предметом уже существует',
+      );
 
     let stars = 0;
     let cstars = 0;
@@ -145,10 +180,12 @@ export class AdvertisementService {
       avatar: user.avatar,
       price: createAdvertisementDto.price,
       stars,
-      date: new Date()
+      date: new Date(),
     });
 
-    this.prometheusService.incrementAdvertisementCreated(createAdvertisementDto.subject.trim());
+    this.prometheusService.incrementAdvertisementCreated(
+      createAdvertisementDto.subject.trim(),
+    );
     await this.invalidateCache();
 
     const enriched = await this.enrichWithAvatar([created.toObject()]);
@@ -159,16 +196,27 @@ export class AdvertisementService {
     return `${new Date().getTime().toString(36)}-${Math.floor(Math.random() * 1000000).toString(36)}`;
   }
 
-  async findByAdvertisementId(advertisementId: string): Promise<{ advertisement: any; feedbacks: any[] }> {
-    if (!advertisementId?.trim()) throw new BadRequestException('ID объявления не может быть пустым');
+  async findByAdvertisementId(
+    advertisementId: string,
+  ): Promise<{ advertisement: any; feedbacks: any[] }> {
+    if (!advertisementId?.trim())
+      throw new BadRequestException('ID объявления не может быть пустым');
 
-    const advertisement = await this.advertisementModel.findOne({ advertisementId }).lean().exec();
+    const advertisement = await this.advertisementModel
+      .findOne({ advertisementId })
+      .lean()
+      .exec();
     if (!advertisement) throw new NotFoundException('Объявление не найдено');
 
-    const user = await this.userModel.findOne({ email: advertisement.email }).lean().exec();
+    const user = await this.userModel
+      .findOne({ email: advertisement.email })
+      .lean()
+      .exec();
     if (!user) throw new NotFoundException('Пользователь не найден');
 
-    const feedbacks = (user.feedback || []).filter(f => f.advertisementId === advertisementId);
+    const feedbacks = (user.feedback || []).filter(
+      (f) => f.advertisementId === advertisementId,
+    );
 
     return {
       advertisement: {
@@ -182,8 +230,12 @@ export class AdvertisementService {
     };
   }
 
-  async updateAdvertisement(updateAdvertisementDto: UpdateAdvertisementDto): Promise<any> {
-    const advertisement = await this.advertisementModel.findOne({ advertisementId: updateAdvertisementDto.advertisementId });
+  async updateAdvertisement(
+    updateAdvertisementDto: UpdateAdvertisementDto,
+  ): Promise<any> {
+    const advertisement = await this.advertisementModel.findOne({
+      advertisementId: updateAdvertisementDto.advertisementId,
+    });
     if (!advertisement) throw new NotFoundException('Объявление не найдено');
 
     const updated = await this.advertisementModel.findOneAndUpdate(
@@ -191,9 +243,9 @@ export class AdvertisementService {
       {
         title: updateAdvertisementDto.title.trim(),
         aboutAdvertisement: updateAdvertisementDto.aboutAdvertisement.trim(),
-        price: updateAdvertisementDto.price
+        price: updateAdvertisementDto.price,
       },
-      { new: true }
+      { new: true },
     );
 
     await this.invalidateCache();
@@ -203,8 +255,11 @@ export class AdvertisementService {
   }
 
   async deleteAdvertisement(advertisementId: string) {
-    if (!advertisementId?.trim()) throw new BadRequestException('ID объявления не может быть пустым');
-    const advertisement = await this.advertisementModel.findOne({ advertisementId });
+    if (!advertisementId?.trim())
+      throw new BadRequestException('ID объявления не может быть пустым');
+    const advertisement = await this.advertisementModel.findOne({
+      advertisementId,
+    });
     if (!advertisement) throw new NotFoundException('Объявление не найдено');
     await this.invalidateCache();
     return this.advertisementModel.findOneAndDelete({ advertisementId });
@@ -212,7 +267,8 @@ export class AdvertisementService {
 
   async deleteById(id: string) {
     if (!id?.trim()) throw new BadRequestException('ID не может быть пустым');
-    if (!mongoose.isValidObjectId(id)) throw new BadRequestException('Некорректный формат ID');
+    if (!mongoose.isValidObjectId(id))
+      throw new BadRequestException('Некорректный формат ID');
     const advertisement = await this.advertisementModel.findById(id);
     if (!advertisement) throw new NotFoundException('Объявление не найдено');
     await this.invalidateCache();

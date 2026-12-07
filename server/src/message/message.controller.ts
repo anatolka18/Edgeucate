@@ -1,8 +1,15 @@
-import { Controller, Post, Body, UseGuards, Request, BadRequestException } from '@nestjs/common';
-import { 
-  ApiTags, 
-  ApiOperation, 
-  ApiResponse, 
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  BadRequestException,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
   ApiBearerAuth,
   ApiBody,
 } from '@nestjs/swagger';
@@ -20,18 +27,19 @@ export class MessageController {
   @Post('send')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Отправить сообщение',
-    description: 'Отправляет сообщение другому пользователю. Поле `sender` автоматически устанавливается из JWT токена — его не нужно передавать в теле запроса. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Отправляет сообщение другому пользователю. Поле `sender` автоматически устанавливается из JWT токена — его не нужно передавать в теле запроса. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({ type: SendMessageDto })
-  @ApiResponse({ 
-    status: 201, 
+  @ApiResponse({
+    status: 201,
     description: 'Сообщение успешно отправлено',
     type: Message,
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Невалидные данные (пустое сообщение, неверный формат)',
     schema: {
       example: {
@@ -41,8 +49,8 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
     schema: {
       example: {
@@ -51,12 +59,12 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  @ApiResponse({ 
-    status: 404, 
+  @ApiResponse({
+    status: 404,
     description: 'Получатель не найден',
   })
   async sendMessage(@Request() req, @Body() dto: SendMessageDto) {
@@ -67,9 +75,10 @@ export class MessageController {
   @Post('get')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить историю сообщений',
-    description: 'Возвращает историю переписки между текущим пользователем (из JWT) и указанным пользователем. Поддерживает пагинацию через cursor (`before`). Сообщения отсортированы по дате (новые внизу). Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Возвращает историю переписки между текущим пользователем (из JWT) и указанным пользователем. Поддерживает пагинацию через cursor (`before`). Сообщения отсортированы по дате (новые внизу). Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({
     schema: {
@@ -91,15 +100,16 @@ export class MessageController {
         },
         before: {
           type: 'string',
-          description: 'Cursor для пагинации — ID или дата сообщения до которого нужно загрузить',
+          description:
+            'Cursor для пагинации — ID или дата сообщения до которого нужно загрузить',
           example: '2026-08-30T12:00:00.000Z',
         },
       },
       required: ['recipient'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'История сообщений',
     schema: {
       example: [
@@ -126,15 +136,15 @@ export class MessageController {
       ],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Сообщений нет',
     schema: {
       example: [],
     },
   })
-  @ApiResponse({ 
-    status: 400, 
+  @ApiResponse({
+    status: 400,
     description: 'Не указан получатель',
     schema: {
       example: {
@@ -144,34 +154,38 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
-  async getMessages(@Request() req, @Body() body: { recipient: string; limit?: number; before?: string }) {
+  async getMessages(
+    @Request() req,
+    @Body() body: { recipient: string; limit?: number; before?: string },
+  ) {
     const sender = req.user.email;
     const { recipient, limit = 50, before } = body;
-    
+
     if (!recipient) {
       throw new BadRequestException('Recipient is required');
     }
-    
+
     return this.messageService.getMessages(sender, recipient, limit, before);
   }
 
   @Post('chats')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить список чатов',
-    description: 'Возвращает список всех чатов текущего пользователя (из JWT) с последними сообщениями и информацией о собеседниках. Используется для отображения списка диалогов. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Возвращает список всех чатов текущего пользователя (из JWT) с последними сообщениями и информацией о собеседниках. Используется для отображения списка диалогов. Требует JWT аутентификации и CSRF токена.',
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Список чатов пользователя',
     schema: {
       example: [
@@ -202,19 +216,19 @@ export class MessageController {
       ],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Чатов нет',
     schema: {
       example: [],
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   async getChats(@Request() req) {
@@ -225,9 +239,10 @@ export class MessageController {
   @Post('mark-read')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Пометить сообщения как прочитанные',
-    description: 'Помечает все непрочитанные сообщения от указанного пользователя как прочитанные. Используется при открытии чата. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Помечает все непрочитанные сообщения от указанного пользователя как прочитанные. Используется при открытии чата. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({
     schema: {
@@ -236,15 +251,16 @@ export class MessageController {
         fromEmail: {
           type: 'string',
           format: 'email',
-          description: 'Email отправителя чьи сообщения нужно пометить прочитанными',
+          description:
+            'Email отправителя чьи сообщения нужно пометить прочитанными',
           example: 'friend@example.com',
         },
       },
       required: ['fromEmail'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Сообщения помечены как прочитанные',
     schema: {
       example: {
@@ -252,12 +268,12 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   async markAsRead(@Request() req, @Body() body: { fromEmail: string }) {
@@ -269,9 +285,10 @@ export class MessageController {
   @Post('unread-count')
   @UseGuards(JwtAuthGuard, CsrfGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
+  @ApiOperation({
     summary: 'Получить количество непрочитанных сообщений',
-    description: 'Возвращает количество непрочитанных сообщений от указанного отправителя. Используется для отображения badge на аватаре чата. Требует JWT аутентификации и CSRF токена.',
+    description:
+      'Возвращает количество непрочитанных сообщений от указанного отправителя. Используется для отображения badge на аватаре чата. Требует JWT аутентификации и CSRF токена.',
   })
   @ApiBody({
     schema: {
@@ -280,15 +297,16 @@ export class MessageController {
         senderEmail: {
           type: 'string',
           format: 'email',
-          description: 'Email отправителя чьи непрочитанные сообщения нужно посчитать',
+          description:
+            'Email отправителя чьи непрочитанные сообщения нужно посчитать',
           example: 'teacher@example.com',
         },
       },
       required: ['senderEmail'],
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Количество непрочитанных сообщений',
     schema: {
       example: {
@@ -296,8 +314,8 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 200, 
+  @ApiResponse({
+    status: 200,
     description: 'Непрочитанных сообщений нет',
     schema: {
       example: {
@@ -305,17 +323,20 @@ export class MessageController {
       },
     },
   })
-  @ApiResponse({ 
-    status: 401, 
+  @ApiResponse({
+    status: 401,
     description: 'Не авторизован',
   })
-  @ApiResponse({ 
-    status: 403, 
+  @ApiResponse({
+    status: 403,
     description: 'Невалидный CSRF токен',
   })
   async getUnreadCount(@Request() req, @Body() body: { senderEmail: string }) {
     const recipientEmail = req.user.email;
-    const count = await this.messageService.getUnreadCount(recipientEmail, body.senderEmail);
+    const count = await this.messageService.getUnreadCount(
+      recipientEmail,
+      body.senderEmail,
+    );
     return { count };
   }
 }

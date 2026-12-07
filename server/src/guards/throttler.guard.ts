@@ -3,5 +3,6 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Injectable()
 export class CustomThrottlerGuard extends ThrottlerGuard {
-  protected errorMessage = 'Слишком много запросов. Пожалуйста, попробуйте позже.';
+  protected errorMessage =
+    'Слишком много запросов. Пожалуйста, попробуйте позже.';
 }
