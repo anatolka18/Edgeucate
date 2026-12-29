@@ -135,50 +135,54 @@ jobs:
           command_timeout: 15m
           script: |
             set -e
-            
+
             sudo mkdir -p /opt/edgeucate-secrets
             sudo mv /tmp/.env.prod /opt/edgeucate-secrets/.env.prod
             sudo chown deploy:deploy /opt/edgeucate-secrets/.env.prod
             sudo chmod 600 /opt/edgeucate-secrets/.env.prod
-            echo "Secrets deployed to /opt/edgeucate-secrets/.env.prod"
-            
+            echo "Secrets deployed"
+
             cd ~/Edgeucate
+            PREV=$(git rev-parse HEAD)
             git fetch origin dev
             git reset --hard origin/dev
+            CHANGED=$(git diff --name-only "$PREV" HEAD || true)
             echo "Code updated: $(git rev-parse --short HEAD)"
-            
-            echo ""
+            echo "Changed files:"; echo "$CHANGED"
+
             echo "=== Pre-deploy cleanup ==="
-            echo "Before cleanup:"
             df -h / | tail -1
-            
-            echo "Pruning build cache..."
             docker builder prune -a -f || true
-            
-            echo "Pruning images older than 7 days..."
             docker image prune -a -f --filter "until=168h" || true
-            
-            echo "Pruning orphan volumes..."
-            docker volume prune -f || true
-            
-            echo "After cleanup:"
+            # volume prune УБРАН: риск снести тома-сироты с данными
             df -h / | tail -1
-            echo "=== Cleanup complete ==="
-            echo ""
-            
+
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-            
+
             docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod pull || {
-              echo "Pull failed (likely Docker Hub rate limit), retrying in 30s..."
-              sleep 30
+              echo "Pull failed, retrying in 30s..."; sleep 30
               docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod pull
             }
-            
+
             docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod up -d
-            
+
+            if echo "$CHANGED" | grep -qE '^promtail/'; then
+              echo "promtail config changed -> restart"
+              docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod up -d --force-recreate promtail
+            fi
+            if echo "$CHANGED" | grep -qE '^grafana/'; then
+              echo "grafana provisioning changed -> restart"
+              docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod up -d --force-recreate grafana
+            fi
+            if echo "$CHANGED" | grep -qE '^loki/'; then
+              echo "loki config changed -> restart"
+              docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod up -d --force-recreate loki
+            fi
+
             sleep 20
             docker compose -f docker-compose.prod.yml --env-file /opt/edgeucate-secrets/.env.prod ps
-            
+
+            docker exec edgeucate-promtail-prod grep -c "host-auth" /etc/promtail/config.yaml || true
+
             docker exec edgeucate-mongo-backup-prod /usr/local/bin/init-minio.sh || echo "MinIO init skipped"
-            
             docker logout ghcr.io
