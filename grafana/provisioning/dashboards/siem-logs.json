@@ -36,7 +36,7 @@
       "id": 3,
       "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
       "pluginVersion": "10.0.0",
-      "targets": [{ "expr": "sum(count_over_time({container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\" [1h]))", "refId": "A" }],
+      "targets": [{ "expr": "sum(count_over_time({container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\" |!~ \"docker-entrypoint\" [1h]))", "refId": "A" }],
       "title": "Sensitive Path Hits (1h)",
       "type": "stat"
     },
@@ -62,7 +62,7 @@
       "targets": [
         { "expr": "{job=\"host-fail2ban\"} |~ \"Ban\"", "refId": "A" },
         { "expr": "{job=\"host-auth\"} |~ \"Failed password|Invalid user\"", "refId": "B" },
-        { "expr": "{container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\"", "refId": "C" }
+        { "expr": "{container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\" |!~ \"docker-entrypoint\"", "refId": "C" }
       ],
       "title": "Security Events Live (SIEM)",
       "type": "logs"
@@ -78,6 +78,6 @@
   "timezone": "",
   "title": "Edgeucate SIEM: Live Attacks & Logs",
   "uid": "siem-live-attacks",
-  "version": 3,
+  "version": 5,
   "weekStart": ""
 }

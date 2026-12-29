@@ -70,7 +70,7 @@ groups:
             datasourceUid: loki
             queryType: instant
             model:
-              expr: 'sum(count_over_time({container="edgeucate-client-prod"} |~ "\\.env|\\.git|wp-admin|boaform" [5m]))'
+              expr: 'sum(count_over_time({container="edgeucate-client-prod"} |~ "\\.env|\\.git|wp-admin|boaform" |!~ "docker-entrypoint" [5m]))'
             relativeTimeRange: { from: 300, to: 0 }
           - refId: threshold
             datasourceUid: __expr__
