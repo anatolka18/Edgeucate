@@ -228,6 +228,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/log:/var/log:ro
+      - promtail_positions:/var/lib/promtail
     command: -config.file=/etc/promtail/config.yaml
     user: "0:0"
     logging: *default-logging
@@ -240,7 +241,7 @@ services:
       resources:
         limits:
           cpus: '0.25'
-          memory: 256M
+          memory: 384M
         reservations:
           memory: 128M
     labels:
@@ -326,6 +327,7 @@ volumes:
   prometheus_data:
   grafana_data:
   loki_data:
+  promtail_positions:
 
 networks:
   frontend:
