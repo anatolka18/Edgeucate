@@ -1,3 +1,91 @@
 ﻿apiVersion: 1
 
-groups: []
+groups:
+  - orgId: 1
+    name: siem_attack_detection
+    folder: Security SIEM
+    interval: 1m
+    rules:
+      - uid: siem-high-fail2ban-bans
+        title: High rate of Fail2ban bans
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-fail2ban"} |~ "Ban" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [5] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "High rate of Fail2ban bans detected"
+          description: "More than 5 bans in 5 minutes. Possible brute-force attack."
+        isPaused: false
+
+      - uid: siem-ssh-bruteforce
+        title: SSH Brute Force detected
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum by (src_ip) (count_over_time({job="host-auth"} |~ "Failed password|Invalid user" | regexp "from (?P<src_ip>[\\d\\.]+)" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [10] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: critical }
+        annotations:
+          summary: "SSH Brute Force from {{ $labels.src_ip }}"
+          description: "More than 10 failed logins from {{ $labels.src_ip }} in 5 minutes."
+        isPaused: false
+
+      - uid: siem-sensitive-path-scan
+        title: Scanner probing sensitive paths
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({container="edgeucate-client-prod"} |~ "\\.env|\\.git|wp-admin|boaform" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "Scanner probing sensitive paths"
+          description: "Requests to .env, .git, or admin paths detected."
+        isPaused: false

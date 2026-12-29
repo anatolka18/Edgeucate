@@ -1,0 +1,83 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "panels": [
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" } }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "pluginVersion": "10.0.0",
+      "targets": [{ "expr": "sum(count_over_time({job=\"host-fail2ban\"} |~ \"Ban\" [1h]))", "refId": "A" }],
+      "title": "Fail2ban Bans (1h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" } }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "id": 2,
+      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "pluginVersion": "10.0.0",
+      "targets": [{ "expr": "sum(count_over_time({job=\"host-auth\"} |~ \"Failed password|Invalid user\" [1h]))", "refId": "A" }],
+      "title": "Failed SSH Logins (1h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" } }, "overrides": [] },
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "id": 3,
+      "options": { "colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }, "textMode": "auto" },
+      "pluginVersion": "10.0.0",
+      "targets": [{ "expr": "sum(count_over_time({container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\" [1h]))", "refId": "A" }],
+      "title": "Sensitive Path Hits (1h)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "fieldConfig": { "defaults": { "color": { "mode": "palette-classic" } }, "overrides": [] },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "id": 4,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "pluginVersion": "10.0.0",
+      "targets": [
+        { "expr": "topk(10, sum by (src_ip) (count_over_time({job=\"host-ufw\"} | regexp \"SRC=(?P<src_ip>[\\\\d\\\\.]+)\" [1h])))", "legendFormat": "{{src_ip}}", "refId": "A" }
+      ],
+      "title": "Top Blocked IPs (UFW)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
+      "id": 5,
+      "options": { "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": false },
+      "pluginVersion": "10.0.0",
+      "targets": [
+        { "expr": "{job=\"host-fail2ban\"} |~ \"Ban\"", "refId": "A" },
+        { "expr": "{job=\"host-auth\"} |~ \"Failed password|Invalid user\"", "refId": "B" },
+        { "expr": "{container=\"edgeucate-client-prod\"} |~ \"\\\\.env|\\\\.git|wp-admin|boaform\"", "refId": "C" }
+      ],
+      "title": "Security Events Live (SIEM)",
+      "type": "logs"
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "style": "dark",
+  "tags": ["security", "siem", "logs"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Edgeucate SIEM: Live Attacks & Logs",
+  "uid": "siem-live-attacks",
+  "version": 3,
+  "weekStart": ""
+}
