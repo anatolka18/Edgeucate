@@ -206,3 +206,92 @@ groups:
           summary: "Account/privilege change via sudo"
           description: "passwd/useradd/usermod/visudo executed. Routine CI deploy uses only mkdir/chmod/chown/mv and does not trigger this. Verify the operator and reason."
         isPaused: false
+
+  - orgId: 1
+    name: siem_compromise_detection
+    folder: Security SIEM
+    interval: 1m
+    rules:
+      - uid: siem-ssh-foreign-key
+        title: SSH login with UNKNOWN key fingerprint
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "Accepted publickey" |= "SHA256:" != "SHA256:qrZkh6fD8pTarzdlKCIPIR1w3JQqgDoUmuJcLCUxLNc" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: critical }
+        annotations:
+          summary: "SSH accepted with a key that is NOT the authorized one"
+          description: "Only one ED25519 key is authorized (yours + CI share it). Any other fingerprint means a foreign key was added to authorized_keys = compromise. IR: isolate session, remove foreign key, rotate keys, rebuild host. NOTE: if you rotate your key, update this fingerprint here and in the tripwire panel."
+        isPaused: false
+
+      - uid: siem-ssh-foreign-user
+        title: SSH login under non-deploy account
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum by (user) (count_over_time({job="host-auth"} |~ "Accepted (password|publickey)" | regexp "for (?P<user>\\w+)" | user != "" | user != "deploy" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: critical }
+        annotations:
+          summary: "SSH accepted for user {{ $labels.user }} (expected: deploy only)"
+          description: "Only deploy may log in. Any other account = attacker-created or misconfig. Investigate immediately (root also covered by siem-ssh-root-login)."
+        isPaused: false
+
+      - uid: siem-persistence-commands
+        title: Persistence / reverse-shell command via sudo
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "COMMAND=" |~ "crontab|authorized_keys|useradd|usermod|userdel|visudo|chpasswd|bash -i|/dev/tcp|ncat|socat" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "Persistence-type command executed with privileges"
+          description: "crontab/authorized_keys/useradd/reverse-shell patterns. CI only runs mkdir/chmod/chown/mv on secrets and never triggers this. Verify operator; if not you = incident."
+        isPaused: false

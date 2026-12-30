@@ -129,6 +129,20 @@
       ],
       "title": "Successful Logins & Sudo (live)",
       "type": "logs"
+    },
+    {
+      "datasource": { "type": "loki", "uid": "loki" },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 36 },
+      "id": 11,
+      "options": { "showLabels": false, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": false },
+      "pluginVersion": "10.0.0",
+      "targets": [
+        { "expr": "{job=\"host-auth\"} |~ \"Accepted publickey\" |= \"SHA256:\" != \"SHA256:qrZkh6fD8pTarzdlKCIPIR1w3JQqgDoUmuJcLCUxLNc\"", "refId": "A" },
+        { "expr": "{job=\"host-auth\"} |~ \"Accepted (password|publickey)\" | regexp \"for (?P<user>\\\\w+)\" | user != \"\" | user != \"deploy\"", "refId": "B" },
+        { "expr": "{job=\"host-auth\"} |~ \"COMMAND=\" |~ \"crontab|authorized_keys|useradd|usermod|userdel|visudo|chpasswd|bash -i|/dev/tcp|ncat|socat\"", "refId": "C" }
+      ],
+      "title": "Compromise Tripwires (live — expect EMPTY)",
+      "type": "logs"
     }
   ],
   "refresh": "30s",
@@ -141,6 +155,6 @@
   "timezone": "",
   "title": "Edgeucate SIEM: Live Attacks & Logs",
   "uid": "siem-live-attacks",
-  "version": 8,
+  "version": 9,
   "weekStart": ""
 }
