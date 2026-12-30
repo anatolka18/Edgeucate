@@ -140,6 +140,11 @@ scrape_configs:
     pipeline_stages:
       - regex:
           expression: '^(?P<ts>\w{3}\s+\d+\s[\d:]+)\s\S+\s(?P<proc>[\w\[\]\-]+):'
+      - timestamp:
+          source: ts
+          format: 'Jan 02 15:04:05'
+          location: Etc/UTC
+          action_on_failure: skip
       - labels:
           proc:
 
@@ -154,6 +159,13 @@ scrape_configs:
           level: info
           __path__: /var/log/fail2ban.log
     pipeline_stages:
+      - regex:
+          expression: '^(?P<ts>\w{3}\s+\d+\s[\d:]+,\d+)'
+      - timestamp:
+          source: ts
+          format: 'Jan 02 15:04:05,000'
+          location: Etc/UTC
+          action_on_failure: skip
       - regex:
           expression: '\s(?P<action>Ban|Unban)\s'
       - labels:
@@ -170,6 +182,13 @@ scrape_configs:
           level: info
           __path__: /var/log/ufw.log
     pipeline_stages:
+      - regex:
+          expression: '^(?P<ts>\w{3}\s+\d+\s[\d:]+)'
+      - timestamp:
+          source: ts
+          format: 'Jan 02 15:04:05'
+          location: Etc/UTC
+          action_on_failure: skip
       - match:
           selector: '{job="host-ufw"} != "[UFW BLOCK]"'
           stages:
