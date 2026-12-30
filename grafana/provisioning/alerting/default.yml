@@ -89,3 +89,120 @@ groups:
           summary: "Scanner probing sensitive paths"
           description: "Requests to .env, .git, or admin paths detected."
         isPaused: false
+
+  - orgId: 1
+    name: siem_access_monitoring
+    folder: Security SIEM
+    interval: 1m
+    rules:
+      - uid: siem-ssh-successful-login
+        title: Successful SSH login (audit)
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "Accepted (password|publickey)" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: info }
+        annotations:
+          summary: "Successful SSH login detected"
+          description: "Audit trail: verify user and source IP in Successful Logins & Sudo panel. Expected: deploy via publickey from known IPs."
+        isPaused: false
+
+      - uid: siem-ssh-root-login
+        title: Direct root SSH login
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "Accepted (password|publickey) for root from" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: critical }
+        annotations:
+          summary: "Direct root login over SSH"
+          description: "Root SSH login is forbidden by design (deploy + sudo only). Any occurrence = config drift or compromise. Investigate immediately."
+        isPaused: false
+
+      - uid: siem-ssh-password-auth
+        title: SSH password authentication accepted
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "Accepted password" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: critical }
+        annotations:
+          summary: "Password-based SSH login accepted"
+          description: "SSH is key-only by design. Accepted password means PasswordAuthentication was re-enabled or config drifted. Check sshd_config and active sessions."
+        isPaused: false
+
+      - uid: siem-sudo-privileged-cmd
+        title: Privileged account-management command via sudo
+        condition: threshold
+        data:
+          - refId: A
+            datasourceUid: loki
+            queryType: instant
+            model:
+              expr: 'sum(count_over_time({job="host-auth"} |~ "COMMAND=" |~ "passwd|useradd|usermod|userdel|visudo|chpasswd" [5m]))'
+            relativeTimeRange: { from: 300, to: 0 }
+          - refId: threshold
+            datasourceUid: __expr__
+            model:
+              type: classic_conditions
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+                  operator: { type: and }
+                  query: { params: [A] }
+                  reducer: { type: last }
+        noDataState: OK
+        execErrState: Error
+        for: 0m
+        labels: { severity: warning }
+        annotations:
+          summary: "Account/privilege change via sudo"
+          description: "passwd/useradd/usermod/visudo executed. Routine CI deploy uses only mkdir/chmod/chown/mv and does not trigger this. Verify the operator and reason."
+        isPaused: false
